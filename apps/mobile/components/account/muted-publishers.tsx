@@ -1,11 +1,12 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { setMutedPublisherMutation } from '@dn/queries'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { StyleSheet, Text, View } from 'react-native'
 import { api, queries } from '../../lib/api'
-import { Button, uiStyles } from '../ui'
+import { type Tokens, useTokens } from '../../lib/theme'
+import { Button, useUiStyles } from '../ui'
 
 export function MutePublisher({ id, name }: { id: string; name: string }) {
+  const styles = createStyles(useTokens())
   const list = useQuery(queries.mutedPublishers())
   const save = useMutation(setMutedPublisherMutation(api, useQueryClient()))
   const muted = list.data?.items.some((item) => item.id === id) ?? false
@@ -34,6 +35,8 @@ export function MutePublisher({ id, name }: { id: string; name: string }) {
   )
 }
 export function MutedPublishers() {
+  const uiStyles = useUiStyles()
+  const styles = createStyles(useTokens())
   const list = useQuery(queries.mutedPublishers())
   const save = useMutation(setMutedPublisherMutation(api, useQueryClient()))
   return (
@@ -60,9 +63,10 @@ export function MutedPublishers() {
     </View>
   )
 }
-const styles = StyleSheet.create({
-  section: { gap: t.space[3], marginTop: t.space[5] },
-  list: { gap: t.space[3] },
-  text: { color: t.color.textSecondary, fontFamily: t.font.regular, fontSize: t.type.body },
-  error: { color: t.color.error },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    section: { gap: t.space[3], marginTop: t.space[5] },
+    list: { gap: t.space[3] },
+    text: { color: t.color.textSecondary, fontFamily: t.font.regular, fontSize: t.type.body },
+    error: { color: t.color.error },
+  })

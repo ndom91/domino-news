@@ -1,12 +1,14 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { setFollowMutation } from '@dn/queries'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { SettingsPage, settingsStyles as s } from '../../../../components/account/settings'
+import { SettingsPage, useSettingsStyles } from '../../../../components/account/settings'
 import { api, queries } from '../../../../lib/api'
+import { type Tokens, useTokens } from '../../../../lib/theme'
 
 export default function FollowingScreen() {
+  const s = useSettingsStyles()
+  const styles = createStyles(useTokens())
   const router = useRouter()
   const follows = useQuery(queries.follows())
   const followSave = useMutation(setFollowMutation(api, useQueryClient()))
@@ -70,23 +72,24 @@ export default function FollowingScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  row: {
-    alignItems: 'center',
-    borderBottomColor: t.color.border,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    flexDirection: 'row',
-    gap: t.space[3],
-    minHeight: t.size.tap,
-  },
-  target: { flex: 1, justifyContent: 'center', paddingVertical: t.space[2] },
-  title: { color: t.color.text, fontFamily: t.font.bold, fontSize: t.type.body },
-  kind: {
-    color: t.color.textMuted,
-    fontFamily: t.font.medium,
-    fontSize: t.type.meta,
-    textTransform: 'capitalize',
-  },
-  action: { justifyContent: 'center', minHeight: t.size.tap, paddingHorizontal: t.space[2] },
-  actionText: { color: t.color.accentText, fontFamily: t.font.bold, fontSize: t.type.meta },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    row: {
+      alignItems: 'center',
+      borderBottomColor: t.color.border,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      flexDirection: 'row',
+      gap: t.space[3],
+      minHeight: t.size.tap,
+    },
+    target: { flex: 1, justifyContent: 'center', paddingVertical: t.space[2] },
+    title: { color: t.color.text, fontFamily: t.font.bold, fontSize: t.type.body },
+    kind: {
+      color: t.color.textMuted,
+      fontFamily: t.font.medium,
+      fontSize: t.type.meta,
+      textTransform: 'capitalize',
+    },
+    action: { justifyContent: 'center', minHeight: t.size.tap, paddingHorizontal: t.space[2] },
+    actionText: { color: t.color.accentText, fontFamily: t.font.bold, fontSize: t.type.meta },
+  })

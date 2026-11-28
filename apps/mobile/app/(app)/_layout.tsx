@@ -1,4 +1,3 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Redirect, Stack, usePathname, useRouter } from 'expo-router'
 import { useEffect } from 'react'
@@ -8,8 +7,11 @@ import { LoadingView, Screen } from '../../components/ui'
 import { queries } from '../../lib/api'
 import { authClient } from '../../lib/auth-client'
 import { listenForStoryNotifications, syncForYouAlerts } from '../../lib/for-you-alerts'
+import { type Tokens, useTokens } from '../../lib/theme'
 
 export default function SignedInLayout() {
+  const t = useTokens()
+  const styles = createStyles(t)
   const session = authClient.useSession()
   const router = useRouter()
   const pathname = usePathname()
@@ -108,13 +110,14 @@ export default function SignedInLayout() {
   )
 }
 
-const styles = StyleSheet.create({
-  screen: { backgroundColor: t.color.canvas },
-  header: { backgroundColor: t.color.band },
-  headerTitle: {
-    color: t.color.bandText,
-    fontFamily: t.font.black,
-    fontSize: t.type.body,
-    letterSpacing: -0.3,
-  },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    screen: { backgroundColor: t.color.canvas },
+    header: { backgroundColor: t.color.band },
+    headerTitle: {
+      color: t.color.bandText,
+      fontFamily: t.font.black,
+      fontSize: t.type.body,
+      letterSpacing: -0.3,
+    },
+  })

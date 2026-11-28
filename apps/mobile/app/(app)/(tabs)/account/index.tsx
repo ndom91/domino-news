@@ -1,4 +1,3 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { countryName, plural } from '@dn/domain'
 import type { UserPreferences } from '@dn/schemas'
 import { useQueryClient } from '@tanstack/react-query'
@@ -12,17 +11,26 @@ import {
   SettingsGroup,
   SettingsPage,
   SettingsRow,
-  settingsStyles as s,
+  useSettingsStyles,
 } from '../../../../components/account/settings'
-import { uiStyles } from '../../../../components/ui'
+import { useUiStyles } from '../../../../components/ui'
 import { authClient } from '../../../../lib/auth-client'
 import { disableForYouAlerts } from '../../../../lib/for-you-alerts'
-import { savedTheme, saveTheme, type ThemeChoice } from '../../../../lib/theme'
+import {
+  savedTheme,
+  saveTheme,
+  type ThemeChoice,
+  type Tokens,
+  useTokens,
+} from '../../../../lib/theme'
 
 const THEMES: ThemeChoice[] = ['system', 'light', 'dark']
 const THEME_LABELS = { system: 'Match system', light: 'Light', dark: 'Dark' }
 
 export default function AccountScreen() {
+  const s = useSettingsStyles()
+  const uiStyles = useUiStyles()
+  const styles = createStyles(useTokens())
   const router = useRouter()
   const queryClient = useQueryClient()
   const session = authClient.useSession()
@@ -198,21 +206,27 @@ function locationSummary(settings: UserPreferences) {
   return settings.country ? countryName(settings.country) : 'Not set'
 }
 
-const styles = StyleSheet.create({
-  hero: {
-    backgroundColor: t.color.band,
-    gap: t.space[2],
-    margin: -t.space[4],
-    marginBottom: 0,
-    padding: t.space[5],
-  },
-  heading: { color: t.color.bandText, fontFamily: t.font.black, fontSize: 42, letterSpacing: -1.5 },
-  name: { color: t.color.bandMuted, fontFamily: t.font.semibold, fontSize: t.type.bodyLarge },
-  version: {
-    color: t.color.textMuted,
-    fontFamily: t.font.regular,
-    fontSize: t.type.meta,
-    opacity: 0.6,
-    textAlign: 'center',
-  },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    hero: {
+      backgroundColor: t.color.band,
+      gap: t.space[2],
+      margin: -t.space[4],
+      marginBottom: 0,
+      padding: t.space[5],
+    },
+    heading: {
+      color: t.color.bandText,
+      fontFamily: t.font.black,
+      fontSize: 42,
+      letterSpacing: -1.5,
+    },
+    name: { color: t.color.bandMuted, fontFamily: t.font.semibold, fontSize: t.type.bodyLarge },
+    version: {
+      color: t.color.textMuted,
+      fontFamily: t.font.regular,
+      fontSize: t.type.meta,
+      opacity: 0.6,
+      textAlign: 'center',
+    },
+  })

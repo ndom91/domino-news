@@ -1,4 +1,3 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { groupByHomeRegion } from '@dn/domain'
 import { savePreferencesMutation, setFollowMutation } from '@dn/queries'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -12,9 +11,10 @@ import {
   MessageView,
   QueryScreen,
   Screen,
-  uiStyles,
+  useUiStyles,
 } from '../../components/ui'
 import { api, queries } from '../../lib/api'
+import { type Tokens, useTokens } from '../../lib/theme'
 
 const STEPS = [
   {
@@ -33,6 +33,9 @@ const STEPS = [
 
 /** First-run setup: every step is optional and each selection saves as it is made. */
 export default function OnboardingScreen() {
+  const t = useTokens()
+  const styles = createStyles(t)
+  const uiStyles = useUiStyles()
   const router = useRouter()
   const queryClient = useQueryClient()
   const preferences = useQuery(queries.preferences())
@@ -118,6 +121,8 @@ export default function OnboardingScreen() {
 
 /** Newsroom publishers, grouped by their home region. Official sources are not followable here. */
 function PublisherPicker() {
+  const t = useTokens()
+  const styles = createStyles(t)
   const queryClient = useQueryClient()
   const publishers = useQuery(queries.publishers())
   const follows = useQuery(queries.follows())
@@ -172,41 +177,42 @@ function PublisherPicker() {
   )
 }
 
-const styles = StyleSheet.create({
-  masthead: {
-    backgroundColor: t.color.band,
-    gap: t.space[3],
-    margin: -t.space[4],
-    padding: t.space[5],
-  },
-  step: {
-    color: t.color.bandMuted,
-    fontFamily: t.font.bold,
-    fontSize: t.type.meta,
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-  },
-  title: { color: t.color.bandText, fontFamily: t.font.black, fontSize: 36, letterSpacing: -1.2 },
-  intro: {
-    color: t.color.bandText,
-    fontFamily: t.font.regular,
-    fontSize: t.type.body,
-    lineHeight: 23,
-  },
-  picker: { marginTop: t.space[8] },
-  publisherLoading: { minHeight: 180 },
-  publisherGroups: { gap: t.space[5] },
-  actions: {
-    borderTopColor: t.color.rule,
-    borderTopWidth: 2,
-    gap: t.space[3],
-    marginTop: t.space[10],
-    paddingTop: t.space[5],
-  },
-  error: {
-    color: t.color.error,
-    fontFamily: t.font.medium,
-    fontSize: t.type.body,
-    marginTop: t.space[4],
-  },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    masthead: {
+      backgroundColor: t.color.band,
+      gap: t.space[3],
+      margin: -t.space[4],
+      padding: t.space[5],
+    },
+    step: {
+      color: t.color.bandMuted,
+      fontFamily: t.font.bold,
+      fontSize: t.type.meta,
+      letterSpacing: 1,
+      textTransform: 'uppercase',
+    },
+    title: { color: t.color.bandText, fontFamily: t.font.black, fontSize: 36, letterSpacing: -1.2 },
+    intro: {
+      color: t.color.bandText,
+      fontFamily: t.font.regular,
+      fontSize: t.type.body,
+      lineHeight: 23,
+    },
+    picker: { marginTop: t.space[8] },
+    publisherLoading: { minHeight: 180 },
+    publisherGroups: { gap: t.space[5] },
+    actions: {
+      borderTopColor: t.color.rule,
+      borderTopWidth: 2,
+      gap: t.space[3],
+      marginTop: t.space[10],
+      paddingTop: t.space[5],
+    },
+    error: {
+      color: t.color.error,
+      fontFamily: t.font.medium,
+      fontSize: t.type.body,
+      marginTop: t.space[4],
+    },
+  })

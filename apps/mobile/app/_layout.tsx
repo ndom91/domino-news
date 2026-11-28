@@ -1,4 +1,3 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { Archivo_400Regular } from '@expo-google-fonts/archivo/400Regular'
 import { Archivo_500Medium } from '@expo-google-fonts/archivo/500Medium'
 import { Archivo_600SemiBold } from '@expo-google-fonts/archivo/600SemiBold'
@@ -7,12 +6,12 @@ import { Archivo_900Black } from '@expo-google-fonts/archivo/900Black'
 import { focusManager, onlineManager, QueryClientProvider } from '@tanstack/react-query'
 import { useFonts } from 'expo-font'
 import * as Network from 'expo-network'
-import { Stack } from 'expo-router'
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router'
 import { useState } from 'react'
-import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, AppState, StyleSheet, Text, useColorScheme, View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { createMobileQueryClient } from '../lib/query-client'
-import { applyTheme, savedTheme } from '../lib/theme'
+import { applyTheme, savedTheme, type Tokens, useTokens } from '../lib/theme'
 
 applyTheme(savedTheme())
 
@@ -52,6 +51,21 @@ onlineManager.setEventListener((setOnline) => {
 })
 
 export default function RootLayout() {
+  const t = useTokens()
+  const styles = createStyles(t)
+  const base = useColorScheme() === 'dark' ? DarkTheme : DefaultTheme
+  // Navigation's own backgrounds, so pushes and transitions don't flash white in dark mode.
+  const navigationTheme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      background: t.color.canvas,
+      card: t.color.surface,
+      text: t.color.text,
+      border: t.color.border,
+      primary: t.color.accentText,
+    },
+  }
   const [queryClient] = useState(createMobileQueryClient)
   const [fontsLoaded, fontError] = useFonts({
     Archivo_400Regular,
@@ -79,22 +93,25 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="(app)" />
-          <Stack.Screen name="sign-in" />
-        </Stack>
+        <ThemeProvider value={navigationTheme}>
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="(app)" />
+            <Stack.Screen name="sign-in" />
+          </Stack>
+        </ThemeProvider>
       </QueryClientProvider>
     </SafeAreaProvider>
   )
 }
 
-const styles = StyleSheet.create({
-  loading: {
-    alignItems: 'center',
-    backgroundColor: t.color.canvas,
-    flex: 1,
-    gap: t.space[3],
-    justifyContent: 'center',
-  },
-  loadingText: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.body },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    loading: {
+      alignItems: 'center',
+      backgroundColor: t.color.canvas,
+      flex: 1,
+      gap: t.space[3],
+      justifyContent: 'center',
+    },
+    loadingText: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.body },
+  })

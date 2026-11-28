@@ -1,16 +1,19 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { plural, shortRelative } from '@dn/domain'
 import type { NarrativeListResponse } from '@dn/schemas'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
-import { cardStyles, DeskCard } from '../../../components/story-card'
-import { MessageView, QueryScreen, Screen, uiStyles } from '../../../components/ui'
+import { DeskCard } from '../../../components/story-card'
+import { MessageView, QueryScreen, Screen, useUiStyles } from '../../../components/ui'
 import { queries } from '../../../lib/api'
+import { type Tokens, useTokens } from '../../../lib/theme'
 
 type Narrative = NarrativeListResponse['items'][number]
 
 export default function NarrativesScreen() {
+  const t = useTokens()
+  const styles = createStyles(t)
+  const uiStyles = useUiStyles()
   const router = useRouter()
   const narratives = useQuery(queries.narratives())
 
@@ -77,15 +80,17 @@ function NarrativeCard({
   now: string
   onPress: () => void
 }) {
+  const t = useTokens()
+  const styles = createStyles(t)
   return (
     <DeskCard desk={narrative.desk} kind="narrative" onPress={onPress} title={narrative.title}>
-      <Text style={cardStyles.title}>{narrative.title}</Text>
+      <Text style={styles.cardTitle}>{narrative.title}</Text>
       {narrative.description ? (
-        <Text numberOfLines={3} style={cardStyles.summary}>
+        <Text numberOfLines={3} style={styles.cardSummary}>
           {narrative.description}
         </Text>
       ) : null}
-      <Text style={cardStyles.meta}>
+      <Text style={styles.cardMeta}>
         {plural(narrative.storyCount, 'story', 'stories')} · updated{' '}
         {shortRelative(narrative.updatedAt, new Date(now))}
       </Text>
@@ -93,27 +98,36 @@ function NarrativeCard({
   )
 }
 
-const styles = StyleSheet.create({
-  header: { gap: t.space[2] },
-  heading: {
-    color: t.color.text,
-    fontFamily: t.font.black,
-    fontSize: t.type.display,
-    lineHeight: 39,
-  },
-  intro: {
-    color: t.color.textSecondary,
-    fontFamily: t.font.regular,
-    fontSize: t.type.body,
-    lineHeight: 23,
-    maxWidth: 360,
-  },
-  count: {
-    color: t.color.textMuted,
-    fontFamily: t.font.medium,
-    fontSize: t.type.meta,
-    marginTop: t.space[2],
-  },
-  listHeader: { marginBottom: t.space[6] },
-  separator: { height: t.space[4] },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    header: { gap: t.space[2] },
+    heading: {
+      color: t.color.text,
+      fontFamily: t.font.black,
+      fontSize: t.type.display,
+      lineHeight: 39,
+    },
+    intro: {
+      color: t.color.textSecondary,
+      fontFamily: t.font.regular,
+      fontSize: t.type.body,
+      lineHeight: 23,
+      maxWidth: 360,
+    },
+    count: {
+      color: t.color.textMuted,
+      fontFamily: t.font.medium,
+      fontSize: t.type.meta,
+      marginTop: t.space[2],
+    },
+    listHeader: { marginBottom: t.space[6] },
+    separator: { height: t.space[4] },
+    cardMeta: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.meta },
+    cardTitle: { color: t.color.text, fontFamily: t.font.black, fontSize: 24, lineHeight: 25 },
+    cardSummary: {
+      color: t.color.textSecondary,
+      fontFamily: t.font.regular,
+      fontSize: t.type.body,
+      lineHeight: 23,
+    },
+  })

@@ -1,4 +1,3 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { StyleSheet, Switch, Text, View } from 'react-native'
@@ -8,11 +7,15 @@ import {
   SettingsGroup,
   SettingsPage,
   SettingsRow,
-  settingsStyles as s,
   useSavePreferences,
+  useSettingsStyles,
 } from '../../../../components/account/settings'
+import { type Tokens, useTokens } from '../../../../lib/theme'
 
 export default function ReadingHistoryScreen() {
+  const t = useTokens()
+  const styles = createStyles(t)
+  const s = useSettingsStyles()
   const router = useRouter()
   const save = useSavePreferences()
   const [confirmOff, setConfirmOff] = useState(false)
@@ -74,7 +77,8 @@ export default function ReadingHistoryScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  switchRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  switchLabel: { color: t.color.text, fontFamily: t.font.bold, fontSize: t.type.body },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    switchRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
+    switchLabel: { color: t.color.text, fontFamily: t.font.bold, fontSize: t.type.body },
+  })

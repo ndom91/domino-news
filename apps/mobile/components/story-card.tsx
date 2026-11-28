@@ -1,9 +1,9 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { plural, shortRelative, stripCitations } from '@dn/domain'
 import { DESK_LABELS, type Desk, type StoryListItem } from '@dn/schemas'
 import { useRouter } from 'expo-router'
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { type Tokens, useTokens } from '../lib/theme'
 import { deskColors } from './ui'
 
 /**
@@ -11,6 +11,9 @@ import { deskColors } from './ui'
  * render: the React Compiler caches it for the screen's whole life.
  */
 export function StoryCard({ story, now }: { story: StoryListItem; now: string }) {
+  const t = useTokens()
+  const styles = createStyles(t)
+  const cardStyles = createCardStyles(t)
   const router = useRouter()
   const publishers = story.publishers
     .slice(0, 3)
@@ -58,6 +61,8 @@ export function DeskCard({
   onPress: () => void
   children: ReactNode
 }) {
+  const t = useTokens()
+  const styles = createStyles(t)
   const { fill, ink } = deskColors(desk)
   return (
     <Pressable
@@ -77,36 +82,38 @@ export function DeskCard({
   )
 }
 
-export const cardStyles = StyleSheet.create({
-  meta: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.meta },
-  title: { color: t.color.text, fontFamily: t.font.black, fontSize: 24, lineHeight: 25 },
-  summary: {
-    color: t.color.textSecondary,
-    fontFamily: t.font.regular,
-    fontSize: t.type.body,
-    lineHeight: 23,
-  },
-})
+const createCardStyles = (t: Tokens) =>
+  StyleSheet.create({
+    meta: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.meta },
+    title: { color: t.color.text, fontFamily: t.font.black, fontSize: 24, lineHeight: 25 },
+    summary: {
+      color: t.color.textSecondary,
+      fontFamily: t.font.regular,
+      fontSize: t.type.body,
+      lineHeight: 23,
+    },
+  })
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: t.color.surface,
-    borderColor: t.color.border,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  cardPressed: { opacity: 0.7 },
-  bar: { minHeight: 28, paddingHorizontal: t.space[3], justifyContent: 'center' },
-  barText: {
-    fontFamily: t.font.bold,
-    fontSize: t.type.meta,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-  },
-  body: { gap: t.space[2], padding: t.space[4] },
-  publishers: {
-    color: t.color.textMuted,
-    fontFamily: t.font.medium,
-    fontSize: t.type.meta,
-    marginTop: t.space[1],
-  },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    card: {
+      backgroundColor: t.color.surface,
+      borderColor: t.color.border,
+      borderWidth: StyleSheet.hairlineWidth,
+    },
+    cardPressed: { opacity: 0.7 },
+    bar: { minHeight: 28, paddingHorizontal: t.space[3], justifyContent: 'center' },
+    barText: {
+      fontFamily: t.font.bold,
+      fontSize: t.type.meta,
+      letterSpacing: 0.6,
+      textTransform: 'uppercase',
+    },
+    body: { gap: t.space[2], padding: t.space[4] },
+    publishers: {
+      color: t.color.textMuted,
+      fontFamily: t.font.medium,
+      fontSize: t.type.meta,
+      marginTop: t.space[1],
+    },
+  })

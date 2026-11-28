@@ -1,14 +1,15 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { savePreferencesMutation } from '@dn/queries'
 import type { Place } from '@dn/schemas'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { api } from '../../lib/api'
+import { type Tokens, useTokens } from '../../lib/theme'
 import { Button, TextField } from '../ui'
 import { SectionHeading } from './settings'
 
 export function LocalitySettings({ locality }: { locality: Place | null }) {
+  const styles = createStyles(useTokens())
   const queryClient = useQueryClient()
   const save = useMutation(savePreferencesMutation(api, queryClient))
   const [country, setCountry] = useState(locality?.country ?? '')
@@ -75,8 +76,9 @@ export function LocalitySettings({ locality }: { locality: Place | null }) {
     </View>
   )
 }
-const styles = StyleSheet.create({
-  section: { gap: t.space[3] },
-  text: { color: t.color.textSecondary, fontFamily: t.font.regular, fontSize: t.type.body },
-  error: { color: t.color.error, fontFamily: t.font.medium },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    section: { gap: t.space[3] },
+    text: { color: t.color.textSecondary, fontFamily: t.font.regular, fontSize: t.type.body },
+    error: { color: t.color.error, fontFamily: t.font.medium },
+  })

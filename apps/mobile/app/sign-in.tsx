@@ -1,4 +1,3 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   AppleAuthenticationButton,
@@ -14,6 +13,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useColorScheme,
   View,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -27,11 +27,15 @@ import {
 import { authClient } from '../lib/auth-client'
 import { hasApiUrl } from '../lib/config'
 import { requestGoogleIdToken, supportsGoogleSignIn } from '../lib/google-sign-in'
+import { type Tokens, useTokens } from '../lib/theme'
 
 // Matches minPasswordLength in packages/server/src/auth.ts.
 const MIN_PASSWORD_LENGTH = 10
 
 export default function SignInScreen() {
+  const t = useTokens()
+  const styles = createStyles(t)
+  const dark = useColorScheme() === 'dark'
   const router = useRouter()
   const queryClient = useQueryClient()
   const session = authClient.useSession()
@@ -241,7 +245,11 @@ export default function SignInScreen() {
                 style={isPending ? styles.applePending : null}
               >
                 <AppleAuthenticationButton
-                  buttonStyle={AppleAuthenticationButtonStyle.BLACK}
+                  buttonStyle={
+                    dark
+                      ? AppleAuthenticationButtonStyle.WHITE
+                      : AppleAuthenticationButtonStyle.BLACK
+                  }
                   buttonType={
                     signingUp
                       ? AppleAuthenticationButtonType.SIGN_UP
@@ -282,49 +290,55 @@ export default function SignInScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  screen: { backgroundColor: t.color.canvas, flex: 1 },
-  keyboard: { flex: 1 },
-  content: { flexGrow: 1, justifyContent: 'space-between' },
-  masthead: {
-    backgroundColor: t.color.band,
-    gap: t.space[3],
-    minHeight: '40%',
-    justifyContent: 'flex-end',
-    padding: t.space[6],
-  },
-  brand: { color: t.color.bandText, fontFamily: t.font.black, fontSize: 52, letterSpacing: -2 },
-  dot: { color: t.color.accent },
-  tagline: {
-    color: t.color.bandText,
-    fontFamily: t.font.semibold,
-    fontSize: t.type.bodyLarge,
-    lineHeight: 25,
-    maxWidth: 280,
-  },
-  form: { gap: t.space[5], padding: t.space[6] },
-  heading: {
-    color: t.color.text,
-    fontFamily: t.font.black,
-    fontSize: t.type.display,
-    lineHeight: 39,
-  },
-  intro: {
-    color: t.color.textSecondary,
-    fontFamily: t.font.regular,
-    fontSize: t.type.body,
-    lineHeight: 23,
-  },
-  fields: { gap: t.space[4] },
-  switch: { alignItems: 'center', justifyContent: 'center', minHeight: t.size.tap },
-  switchText: { color: t.color.textSecondary, fontFamily: t.font.regular, fontSize: t.type.body },
-  switchLink: { color: t.color.text, fontFamily: t.font.bold, textDecorationLine: 'underline' },
-  error: { color: t.color.error, fontFamily: t.font.medium, fontSize: t.type.body, lineHeight: 22 },
-  divider: { alignItems: 'center', flexDirection: 'row', gap: t.space[3] },
-  rule: { backgroundColor: t.color.border, flex: 1, height: StyleSheet.hairlineWidth },
-  or: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.meta },
-  apple: { height: t.size.tap, width: '100%' },
-  applePending: { opacity: 0.45 },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    screen: { backgroundColor: t.color.canvas, flex: 1 },
+    keyboard: { flex: 1 },
+    content: { flexGrow: 1, justifyContent: 'space-between' },
+    masthead: {
+      backgroundColor: t.color.band,
+      gap: t.space[3],
+      minHeight: '40%',
+      justifyContent: 'flex-end',
+      padding: t.space[6],
+    },
+    brand: { color: t.color.bandText, fontFamily: t.font.black, fontSize: 52, letterSpacing: -2 },
+    dot: { color: t.color.accent },
+    tagline: {
+      color: t.color.bandText,
+      fontFamily: t.font.semibold,
+      fontSize: t.type.bodyLarge,
+      lineHeight: 25,
+      maxWidth: 280,
+    },
+    form: { gap: t.space[5], padding: t.space[6] },
+    heading: {
+      color: t.color.text,
+      fontFamily: t.font.black,
+      fontSize: t.type.display,
+      lineHeight: 39,
+    },
+    intro: {
+      color: t.color.textSecondary,
+      fontFamily: t.font.regular,
+      fontSize: t.type.body,
+      lineHeight: 23,
+    },
+    fields: { gap: t.space[4] },
+    switch: { alignItems: 'center', justifyContent: 'center', minHeight: t.size.tap },
+    switchText: { color: t.color.textSecondary, fontFamily: t.font.regular, fontSize: t.type.body },
+    switchLink: { color: t.color.text, fontFamily: t.font.bold, textDecorationLine: 'underline' },
+    error: {
+      color: t.color.error,
+      fontFamily: t.font.medium,
+      fontSize: t.type.body,
+      lineHeight: 22,
+    },
+    divider: { alignItems: 'center', flexDirection: 'row', gap: t.space[3] },
+    rule: { backgroundColor: t.color.border, flex: 1, height: StyleSheet.hairlineWidth },
+    or: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.meta },
+    apple: { height: t.size.tap, width: '100%' },
+    applePending: { opacity: 0.45 },
+  })
 
 type SignInKind = 'password' | 'google' | 'apple'

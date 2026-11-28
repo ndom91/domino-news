@@ -22,7 +22,7 @@ export function WhoReported({
   const publishers = new Set(sources.map((s) => s.publisher.id)).size
   return (
     <View style={styles.section}>
-      <View style={styles.heading}>
+      <View style={[styles.heading, { borderBottomColor: theme.color.accent }]}>
         <Text accessibilityRole="header" style={[styles.label, { color: theme.color.text }]}>
           Who reported it
         </Text>
@@ -103,7 +103,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: t.space[2],
     borderBottomWidth: 3,
-    borderBottomColor: t.color.accent,
     paddingBottom: t.space[3],
   },
   label: {

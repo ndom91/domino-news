@@ -1,4 +1,4 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
+import { nativeDarkTokens, nativeTokens } from '@dn/design-tokens/native'
 import { Link, Redirect, Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
 import {
@@ -16,7 +16,11 @@ import { SectionHeading } from '../../components/story-detail/section-heading'
 import { StoryHeader } from '../../components/story-detail/story-header'
 import { StoryNavigation } from '../../components/story-detail/story-navigation'
 import { StoryReporting } from '../../components/story-detail/story-reporting'
-import { StoryTheme } from '../../components/story-detail/story-theme'
+import {
+  StoryTheme,
+  type StoryTokens,
+  useStoryTheme,
+} from '../../components/story-detail/story-theme'
 import { WhoReported } from '../../components/story-detail/who-reported'
 
 /** Development only: /dev/story-hero?state=long|extra|short|updating|dark|dark-long|none, no account needed. */
@@ -24,6 +28,8 @@ export default function StoryHeroDevScreen() {
   const { state } = useLocalSearchParams<{ state?: string }>()
   const selected = storyHeroStates.find((item) => item === state) ?? 'long'
   const story = storyHeroFixture(selected)
+  // The preview forces its own appearance, so pick its tokens here rather than from the system.
+  const styles = createStyles(selected.startsWith('dark') ? nativeDarkTokens : nativeTokens)
   const router = useRouter()
   const scroll = useRef<ScrollViewInstance>(null)
   const reportingY = useRef(0)
@@ -45,13 +51,7 @@ export default function StoryHeroDevScreen() {
           ),
         }}
       />
-      <SafeAreaView
-        edges={['left', 'right', 'bottom']}
-        style={[
-          styles.screen,
-          { backgroundColor: selected.startsWith('dark') ? t.color.band : t.color.canvas },
-        ]}
-      >
+      <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.screen}>
         <ScrollView
           ref={scroll}
           onScroll={(event) => setScrolled(event.nativeEvent.contentOffset.y >= heroHeight.current)}
@@ -94,6 +94,7 @@ export default function StoryHeroDevScreen() {
 }
 
 function StateLink({ state }: { state: string }) {
+  const styles = createStyles(useStoryTheme())
   return (
     <Link href={{ pathname: '/dev/story-hero', params: { state } }} asChild>
       <Pressable accessibilityRole="link" style={styles.control}>
@@ -102,14 +103,15 @@ function StateLink({ state }: { state: string }) {
     </Link>
   )
 }
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  controls: { gap: t.space[3], padding: t.space[4], paddingBottom: t.space[12] },
-  control: {
-    backgroundColor: t.color.band,
-    minHeight: t.size.tap,
-    justifyContent: 'center',
-    padding: t.space[3],
-  },
-  controlText: { color: t.color.bandText, fontFamily: t.font.bold },
-})
+const createStyles = (t: StoryTokens) =>
+  StyleSheet.create({
+    screen: { backgroundColor: t.color.canvas, flex: 1 },
+    controls: { gap: t.space[3], padding: t.space[4], paddingBottom: t.space[12] },
+    control: {
+      backgroundColor: t.color.band,
+      minHeight: t.size.tap,
+      justifyContent: 'center',
+      padding: t.space[3],
+    },
+    controlText: { color: t.color.bandText, fontFamily: t.font.bold },
+  })

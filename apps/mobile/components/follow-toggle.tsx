@@ -1,9 +1,9 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { setFollowMutation } from '@dn/queries'
 import type { FollowTargetType } from '@dn/schemas'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pressable, StyleSheet, Text } from 'react-native'
 import { api, queries } from '../lib/api'
+import { type Tokens, useTokens } from '../lib/theme'
 
 /** Followed publishers and narratives are ranked higher in the For You feed. */
 export function FollowToggle({
@@ -15,6 +15,8 @@ export function FollowToggle({
   targetId: string
   name: string
 }) {
+  const t = useTokens()
+  const styles = createStyles(t)
   const queryClient = useQueryClient()
   const follows = useQuery(queries.follows())
   const save = useMutation(setFollowMutation(api, queryClient))
@@ -45,18 +47,19 @@ export function FollowToggle({
   )
 }
 
-const styles = StyleSheet.create({
-  button: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: t.size.tap,
-    paddingHorizontal: t.space[4],
-  },
-  follow: { backgroundColor: t.color.band },
-  following: { backgroundColor: t.color.surface, borderColor: t.color.rule, borderWidth: 1 },
-  disabled: { opacity: 0.45 },
-  pressed: { opacity: 0.72 },
-  text: { fontFamily: t.font.bold, fontSize: t.type.body },
-  followText: { color: t.color.bandText },
-  followingText: { color: t.color.text },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    button: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: t.size.tap,
+      paddingHorizontal: t.space[4],
+    },
+    follow: { backgroundColor: t.color.band },
+    following: { backgroundColor: t.color.surface, borderColor: t.color.rule, borderWidth: 1 },
+    disabled: { opacity: 0.45 },
+    pressed: { opacity: 0.72 },
+    text: { fontFamily: t.font.bold, fontSize: t.type.body },
+    followText: { color: t.color.bandText },
+    followingText: { color: t.color.text },
+  })

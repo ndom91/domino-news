@@ -1,4 +1,3 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { countryName, formatDate, plural } from '@dn/domain'
 import {
   FUNDING_LABELS,
@@ -15,10 +14,14 @@ import { FollowToggle } from '../../../components/follow-toggle'
 import { PublisherLogo } from '../../../components/publisher-logo'
 import { StoryCard } from '../../../components/story-card'
 import { openExternalLink } from '../../../components/story-detail/open-external-link'
-import { QueryScreen, Screen, uiStyles } from '../../../components/ui'
+import { QueryScreen, Screen, useUiStyles } from '../../../components/ui'
 import { queries } from '../../../lib/api'
+import { type Tokens, useTokens } from '../../../lib/theme'
 
 export default function PublisherScreen() {
+  const t = useTokens()
+  const styles = createStyles(t)
+  const uiStyles = useUiStyles()
   const { slug } = useLocalSearchParams<{ slug: string }>()
   const router = useRouter()
   const publisher = useQuery(queries.publisher(slug))
@@ -133,6 +136,8 @@ export default function PublisherScreen() {
 }
 
 function Count({ label, value }: { label: string; value: number }) {
+  const t = useTokens()
+  const styles = createStyles(t)
   return (
     <View style={styles.count}>
       <Text style={styles.countLabel}>{label}</Text>
@@ -142,6 +147,9 @@ function Count({ label, value }: { label: string; value: number }) {
 }
 
 function Section({ children, title }: { children: ReactNode; title: string }) {
+  const t = useTokens()
+  const styles = createStyles(t)
+  const uiStyles = useUiStyles()
   return (
     <View style={styles.section}>
       <Text style={uiStyles.label}>{title}</Text>
@@ -151,6 +159,8 @@ function Section({ children, title }: { children: ReactNode; title: string }) {
 }
 
 function Assessment({ assessment }: { assessment: PublisherAssessment | null }) {
+  const t = useTokens()
+  const styles = createStyles(t)
   if (!assessment) return <Text style={styles.empty}>Not assessed yet.</Text>
 
   const lean = assessment.lean ? LEAN_LABELS[assessment.lean] : 'Not rated'
@@ -173,74 +183,75 @@ function Assessment({ assessment }: { assessment: PublisherAssessment | null }) 
   )
 }
 
-const styles = StyleSheet.create({
-  titleRow: {
-    alignItems: 'flex-start',
-    flexDirection: 'row',
-    gap: t.space[3],
-    marginTop: t.space[2],
-  },
-  titleLockup: { alignItems: 'center', flex: 1, flexDirection: 'row', gap: t.space[3] },
-  title: {
-    color: t.color.text,
-    flex: 1,
-    fontFamily: t.font.black,
-    fontSize: 34,
-    letterSpacing: -0.8,
-    lineHeight: 35,
-  },
-  domainLink: {
-    alignSelf: 'flex-start',
-    marginTop: t.space[3],
-    minHeight: t.size.tap,
-    justifyContent: 'center',
-  },
-  domain: { color: t.color.accentText, fontFamily: t.font.bold, fontSize: t.type.body },
-  metadata: {
-    color: t.color.textMuted,
-    fontFamily: t.font.regular,
-    fontSize: t.type.meta,
-    marginTop: t.space[2],
-  },
-  counts: {
-    borderTopColor: t.color.rule,
-    borderTopWidth: 2,
-    flexDirection: 'row',
-    marginTop: t.space[8],
-  },
-  count: {
-    borderBottomColor: t.color.border,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    flex: 1,
-    gap: t.space[1],
-    paddingVertical: t.space[3],
-  },
-  countLabel: {
-    color: t.color.textMuted,
-    fontFamily: t.font.bold,
-    fontSize: t.type.meta,
-    textTransform: 'uppercase',
-  },
-  countValue: { color: t.color.text, fontFamily: t.font.black, fontSize: t.type.headline },
-  section: { gap: t.space[3], marginTop: t.space[10] },
-  body: {
-    color: t.color.textSecondary,
-    fontFamily: t.font.regular,
-    fontSize: t.type.body,
-    lineHeight: 23,
-  },
-  meta: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.meta },
-  empty: { color: t.color.textMuted, fontFamily: t.font.regular, fontSize: t.type.body },
-  assessment: { gap: t.space[2] },
-  coverage: {
-    borderBottomColor: t.color.border,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: t.space[1],
-    paddingVertical: t.space[3],
-  },
-  coverageTitle: { alignItems: 'center', flexDirection: 'row', gap: t.space[2] },
-  coverageName: { color: t.color.text, fontFamily: t.font.bold, fontSize: t.type.body },
-  coverageCount: { color: t.color.textMuted, fontFamily: t.font.regular, fontSize: t.type.meta },
-  stories: { gap: t.space[5] },
-  pressed: { opacity: 0.7 },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    titleRow: {
+      alignItems: 'flex-start',
+      flexDirection: 'row',
+      gap: t.space[3],
+      marginTop: t.space[2],
+    },
+    titleLockup: { alignItems: 'center', flex: 1, flexDirection: 'row', gap: t.space[3] },
+    title: {
+      color: t.color.text,
+      flex: 1,
+      fontFamily: t.font.black,
+      fontSize: 34,
+      letterSpacing: -0.8,
+      lineHeight: 35,
+    },
+    domainLink: {
+      alignSelf: 'flex-start',
+      marginTop: t.space[3],
+      minHeight: t.size.tap,
+      justifyContent: 'center',
+    },
+    domain: { color: t.color.accentText, fontFamily: t.font.bold, fontSize: t.type.body },
+    metadata: {
+      color: t.color.textMuted,
+      fontFamily: t.font.regular,
+      fontSize: t.type.meta,
+      marginTop: t.space[2],
+    },
+    counts: {
+      borderTopColor: t.color.rule,
+      borderTopWidth: 2,
+      flexDirection: 'row',
+      marginTop: t.space[8],
+    },
+    count: {
+      borderBottomColor: t.color.border,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      flex: 1,
+      gap: t.space[1],
+      paddingVertical: t.space[3],
+    },
+    countLabel: {
+      color: t.color.textMuted,
+      fontFamily: t.font.bold,
+      fontSize: t.type.meta,
+      textTransform: 'uppercase',
+    },
+    countValue: { color: t.color.text, fontFamily: t.font.black, fontSize: t.type.headline },
+    section: { gap: t.space[3], marginTop: t.space[10] },
+    body: {
+      color: t.color.textSecondary,
+      fontFamily: t.font.regular,
+      fontSize: t.type.body,
+      lineHeight: 23,
+    },
+    meta: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.meta },
+    empty: { color: t.color.textMuted, fontFamily: t.font.regular, fontSize: t.type.body },
+    assessment: { gap: t.space[2] },
+    coverage: {
+      borderBottomColor: t.color.border,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      gap: t.space[1],
+      paddingVertical: t.space[3],
+    },
+    coverageTitle: { alignItems: 'center', flexDirection: 'row', gap: t.space[2] },
+    coverageName: { color: t.color.text, fontFamily: t.font.bold, fontSize: t.type.body },
+    coverageCount: { color: t.color.textMuted, fontFamily: t.font.regular, fontSize: t.type.meta },
+    stories: { gap: t.space[5] },
+    pressed: { opacity: 0.7 },
+  })

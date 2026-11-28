@@ -3,12 +3,13 @@ import { MutedPublishers } from '../../../../components/account/muted-publishers
 import {
   PreferencesPage,
   SettingsPage,
-  settingsStyles as s,
   useSavePreferences,
+  useSettingsStyles,
 } from '../../../../components/account/settings'
 import { FeedPicks } from '../../../../components/feed-picks'
 
 export default function FeedSettingsScreen() {
+  const s = useSettingsStyles()
   const save = useSavePreferences()
   return (
     <PreferencesPage>

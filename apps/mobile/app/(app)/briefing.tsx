@@ -1,14 +1,17 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { forYouReasonText } from '@dn/domain'
 import type { BriefingResponse } from '@dn/schemas'
 import { useQuery } from '@tanstack/react-query'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { StoryCard } from '../../components/story-card'
-import { Button, QueryScreen, Screen, uiStyles } from '../../components/ui'
+import { Button, QueryScreen, Screen, useUiStyles } from '../../components/ui'
 import { queries } from '../../lib/api'
+import { type Tokens, useTokens } from '../../lib/theme'
 import { useStoryFeedback } from '../../lib/use-story-feedback'
 
 export default function BriefingScreen() {
+  const t = useTokens()
+  const styles = createStyles(t)
+  const uiStyles = useUiStyles()
   const briefing = useQuery({
     ...queries.briefing(),
     refetchOnWindowFocus: false,
@@ -57,6 +60,8 @@ function BriefingCard({
   item: BriefingResponse['sections'][number]['items'][number]
   now: string
 }) {
+  const t = useTokens()
+  const styles = createStyles(t)
   const { signal, hidden, update, isPending, isError } = useStoryFeedback(
     item.story.id,
     item.feedback,
@@ -100,16 +105,17 @@ function BriefingCard({
     </View>
   )
 }
-const styles = StyleSheet.create({
-  heading: { color: t.color.text, fontFamily: t.font.black, fontSize: t.type.display },
-  text: {
-    color: t.color.textSecondary,
-    fontFamily: t.font.regular,
-    fontSize: t.type.body,
-    lineHeight: 22,
-  },
-  section: { gap: t.space[4], marginTop: t.space[8] },
-  card: { gap: t.space[2] },
-  actions: { flexDirection: 'row', gap: t.space[2] },
-  error: { color: t.color.error },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    heading: { color: t.color.text, fontFamily: t.font.black, fontSize: t.type.display },
+    text: {
+      color: t.color.textSecondary,
+      fontFamily: t.font.regular,
+      fontSize: t.type.body,
+      lineHeight: 22,
+    },
+    section: { gap: t.space[4], marginTop: t.space[8] },
+    card: { gap: t.space[2] },
+    actions: { flexDirection: 'row', gap: t.space[2] },
+    error: { color: t.color.error },
+  })

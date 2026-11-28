@@ -43,7 +43,7 @@ export function StoryHeader({
       accessibilityLiveRegion="polite"
       style={[styles.updating, { backgroundColor: theme.color.canvas }]}
     >
-      <View aria-hidden style={styles.square} />
+      <View aria-hidden style={[styles.square, { backgroundColor: theme.color.accent }]} />
       <Text style={[styles.updatingText, { color: theme.color.text }]}>
         {plural(story.summaryUpdate.newReports, 'new report')} since this version
       </Text>
@@ -190,6 +190,6 @@ const styles = StyleSheet.create({
   },
   updating: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], padding: t.space[3] },
   updatingText: { flex: 1, fontFamily: t.font.semibold, fontSize: 12, lineHeight: 18 },
-  square: { width: 10, height: 10, backgroundColor: t.color.accent },
+  square: { width: 10, height: 10 },
   noSheetNotice: { margin: t.space[4] },
 })

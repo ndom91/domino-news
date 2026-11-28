@@ -1,8 +1,8 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { logoUrl } from '@dn/domain'
 import { useState } from 'react'
 import { Image, StyleSheet, Text, View } from 'react-native'
 import { apiUrl } from '../lib/config'
+import { type Tokens, useTokens } from '../lib/theme'
 
 export function PublisherLogo({
   slug,
@@ -13,6 +13,8 @@ export function PublisherLogo({
   size: number
   fallback?: string
 }) {
+  const t = useTokens()
+  const styles = createStyles(t)
   const [failed, setFailed] = useState(false)
 
   if (!apiUrl || failed) {
@@ -41,9 +43,11 @@ export function PublisherLogo({
   )
 }
 
-const styles = StyleSheet.create({
-  tile: { backgroundColor: t.color.bandText, borderColor: t.color.border, borderWidth: 1 },
-  image: { height: '100%', width: '100%' },
-  fallback: { alignItems: 'center', justifyContent: 'center' },
-  initial: { color: t.color.text, fontFamily: t.font.bold, fontSize: t.type.meta },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    tile: { backgroundColor: t.color.bandText, borderColor: t.color.border, borderWidth: 1 },
+    image: { height: '100%', width: '100%' },
+    fallback: { alignItems: 'center', justifyContent: 'center' },
+    // The tile stays light in both themes, so its initial keeps dark ink.
+    initial: { color: t.color.band, fontFamily: t.font.bold, fontSize: t.type.meta },
+  })

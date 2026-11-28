@@ -1,4 +1,3 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { feedbackMutation, updateSignalsMutation } from '@dn/queries'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -7,13 +6,16 @@ import { ConfirmationDialog } from '../../../../components/account/confirmation-
 import {
   SectionHeading,
   SettingsPage,
-  settingsStyles as s,
+  useSettingsStyles,
 } from '../../../../components/account/settings'
 import { StoryCard } from '../../../../components/story-card'
 import { Button } from '../../../../components/ui'
 import { api, queries } from '../../../../lib/api'
+import { type Tokens, useTokens } from '../../../../lib/theme'
 
 export default function LearnedSignalsScreen() {
+  const s = useSettingsStyles()
+  const styles = createStyles(useTokens())
   const queryClient = useQueryClient()
   const signals = useQuery(queries.signals())
   const hiddenStories = useQuery(queries.hiddenStories())
@@ -122,19 +124,20 @@ export default function LearnedSignalsScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  row: {
-    alignItems: 'center',
-    borderBottomColor: t.color.border,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    flexDirection: 'row',
-    gap: t.space[3],
-    minHeight: t.size.tap,
-  },
-  text: { flex: 1, paddingVertical: t.space[2] },
-  label: { color: t.color.text, fontFamily: t.font.bold, fontSize: t.type.body },
-  detail: { color: t.color.textMuted, fontFamily: t.font.regular, fontSize: t.type.meta },
-  action: { justifyContent: 'center', minHeight: t.size.tap, paddingHorizontal: t.space[2] },
-  actionText: { color: t.color.accentText, fontFamily: t.font.bold, fontSize: t.type.meta },
-  hiddenStory: { gap: t.space[2] },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    row: {
+      alignItems: 'center',
+      borderBottomColor: t.color.border,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      flexDirection: 'row',
+      gap: t.space[3],
+      minHeight: t.size.tap,
+    },
+    text: { flex: 1, paddingVertical: t.space[2] },
+    label: { color: t.color.text, fontFamily: t.font.bold, fontSize: t.type.body },
+    detail: { color: t.color.textMuted, fontFamily: t.font.regular, fontSize: t.type.meta },
+    action: { justifyContent: 'center', minHeight: t.size.tap, paddingHorizontal: t.space[2] },
+    actionText: { color: t.color.accentText, fontFamily: t.font.bold, fontSize: t.type.meta },
+    hiddenStory: { gap: t.space[2] },
+  })

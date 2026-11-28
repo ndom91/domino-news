@@ -1,4 +1,3 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { queryKeys, savePreferencesMutation } from '@dn/queries'
 import type { UserPreferences, UserPreferencesUpdate } from '@dn/schemas'
 import Feather from '@expo/vector-icons/Feather'
@@ -6,7 +5,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ComponentProps, ReactNode } from 'react'
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { api, queries } from '../../lib/api'
-import { QueryScreen, Screen, uiStyles } from '../ui'
+import { type Tokens, useTokens } from '../../lib/theme'
+import { QueryScreen, Screen, useUiStyles } from '../ui'
 
 /** Saves preferences optimistically, so switches and picks respond before the server does. */
 export function useSavePreferences() {
@@ -33,6 +33,8 @@ export function useSavePreferences() {
 }
 
 export function SettingsPage({ children }: { children: ReactNode }) {
+  const uiStyles = useUiStyles()
+  const styles = createStyles(useTokens())
   return (
     <Screen>
       <ScrollView contentContainerStyle={[uiStyles.content, styles.page]}>{children}</ScrollView>
@@ -56,6 +58,7 @@ export function PreferencesPage({
 
 /** Labels a section of a settings page. The native header already names the page itself. */
 export function SectionHeading({ children }: { children: string }) {
+  const uiStyles = useUiStyles()
   return (
     <Text accessibilityRole="header" style={uiStyles.eyebrow}>
       {children}
@@ -64,6 +67,7 @@ export function SectionHeading({ children }: { children: string }) {
 }
 
 export function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
+  const styles = createStyles(useTokens())
   return (
     <View style={styles.group}>
       <SectionHeading>{title}</SectionHeading>
@@ -97,6 +101,9 @@ export function SettingsRow({
   disabled?: boolean
   onPress: () => void
 }) {
+  const t = useTokens()
+  const styles = createStyles(t)
+  const settingsStyles = createSettingsStyles(t)
   const tint = destructive ? t.color.error : t.color.textSecondary
   return (
     <Pressable
@@ -133,47 +140,58 @@ export function SettingsRow({
   )
 }
 
-export const settingsStyles = StyleSheet.create({
-  section: { gap: t.space[4] },
-  sectionTitle: { color: t.color.text, fontFamily: t.font.black, fontSize: t.type.headline },
-  description: {
-    color: t.color.textSecondary,
-    fontFamily: t.font.regular,
-    fontSize: t.type.body,
-    lineHeight: 23,
-  },
-  error: { color: t.color.error, fontFamily: t.font.medium, fontSize: t.type.body, lineHeight: 22 },
-  note: {
-    color: t.color.textMuted,
-    fontFamily: t.font.regular,
-    fontSize: t.type.body,
-    lineHeight: 22,
-  },
-  disabled: { opacity: 0.45 },
-  pressed: { opacity: 0.68 },
-})
+export function useSettingsStyles() {
+  return createSettingsStyles(useTokens())
+}
 
-const styles = StyleSheet.create({
-  page: { gap: t.space[8] },
-  group: { gap: t.space[2] },
-  groupRows: {
-    backgroundColor: t.color.surface,
-    borderTopColor: t.color.border,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  row: {
-    alignItems: 'center',
-    borderBottomColor: t.color.border,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    flexDirection: 'row',
-    gap: t.space[3],
-    minHeight: 56,
-    paddingHorizontal: t.space[4],
-    paddingVertical: t.space[3],
-  },
-  rowPressed: { backgroundColor: t.color.border },
-  rowText: { flex: 1, gap: 2 },
-  rowTitle: { color: t.color.text, fontFamily: t.font.bold, fontSize: t.type.body },
-  rowTitleDestructive: { color: t.color.error },
-  rowDetail: { color: t.color.textSecondary, fontFamily: t.font.regular, fontSize: t.type.meta },
-})
+const createSettingsStyles = (t: Tokens) =>
+  StyleSheet.create({
+    section: { gap: t.space[4] },
+    sectionTitle: { color: t.color.text, fontFamily: t.font.black, fontSize: t.type.headline },
+    description: {
+      color: t.color.textSecondary,
+      fontFamily: t.font.regular,
+      fontSize: t.type.body,
+      lineHeight: 23,
+    },
+    error: {
+      color: t.color.error,
+      fontFamily: t.font.medium,
+      fontSize: t.type.body,
+      lineHeight: 22,
+    },
+    note: {
+      color: t.color.textMuted,
+      fontFamily: t.font.regular,
+      fontSize: t.type.body,
+      lineHeight: 22,
+    },
+    disabled: { opacity: 0.45 },
+    pressed: { opacity: 0.68 },
+  })
+
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    page: { gap: t.space[8] },
+    group: { gap: t.space[2] },
+    groupRows: {
+      backgroundColor: t.color.surface,
+      borderTopColor: t.color.border,
+      borderTopWidth: StyleSheet.hairlineWidth,
+    },
+    row: {
+      alignItems: 'center',
+      borderBottomColor: t.color.border,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      flexDirection: 'row',
+      gap: t.space[3],
+      minHeight: 56,
+      paddingHorizontal: t.space[4],
+      paddingVertical: t.space[3],
+    },
+    rowPressed: { backgroundColor: t.color.border },
+    rowText: { flex: 1, gap: 2 },
+    rowTitle: { color: t.color.text, fontFamily: t.font.bold, fontSize: t.type.body },
+    rowTitleDestructive: { color: t.color.error },
+    rowDetail: { color: t.color.textSecondary, fontFamily: t.font.regular, fontSize: t.type.meta },
+  })

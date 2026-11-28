@@ -1,4 +1,3 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { countryName, plural } from '@dn/domain'
 import { LEAN_LABELS, type PublisherStats } from '@dn/schemas'
 import { useQuery } from '@tanstack/react-query'
@@ -6,10 +5,14 @@ import { Stack, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
 import { PublisherLogo } from '../../../components/publisher-logo'
-import { MessageView, QueryScreen, Screen, TextField, uiStyles } from '../../../components/ui'
+import { MessageView, QueryScreen, Screen, TextField, useUiStyles } from '../../../components/ui'
 import { queries } from '../../../lib/api'
+import { type Tokens, useTokens } from '../../../lib/theme'
 
 export default function PublishersScreen() {
+  const t = useTokens()
+  const styles = createStyles(t)
+  const uiStyles = useUiStyles()
   const router = useRouter()
   const publishers = useQuery(queries.publishers())
   const [search, setSearch] = useState('')
@@ -87,36 +90,37 @@ function publisherMeta(publisher: PublisherStats): string {
   return `${kind} · ${country} · ${lean}`
 }
 
-const styles = StyleSheet.create({
-  header: { gap: t.space[3], paddingBottom: t.space[5] },
-  heading: {
-    color: t.color.text,
-    fontFamily: t.font.black,
-    fontSize: t.type.display,
-    lineHeight: 39,
-  },
-  intro: {
-    color: t.color.textSecondary,
-    fontFamily: t.font.regular,
-    fontSize: t.type.body,
-    lineHeight: 23,
-  },
-  input: { marginTop: t.space[3] },
-  count: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.meta },
-  item: {
-    borderBottomColor: t.color.border,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: t.space[1],
-    paddingVertical: t.space[4],
-  },
-  pressed: { opacity: 0.7 },
-  nameRow: { alignItems: 'center', flexDirection: 'row', gap: t.space[2] },
-  name: {
-    color: t.color.text,
-    fontFamily: t.font.bold,
-    fontSize: t.type.bodyLarge,
-    lineHeight: 24,
-  },
-  domain: { color: t.color.accentText, fontFamily: t.font.medium, fontSize: t.type.meta },
-  meta: { color: t.color.textMuted, fontFamily: t.font.regular, fontSize: t.type.meta },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    header: { gap: t.space[3], paddingBottom: t.space[5] },
+    heading: {
+      color: t.color.text,
+      fontFamily: t.font.black,
+      fontSize: t.type.display,
+      lineHeight: 39,
+    },
+    intro: {
+      color: t.color.textSecondary,
+      fontFamily: t.font.regular,
+      fontSize: t.type.body,
+      lineHeight: 23,
+    },
+    input: { marginTop: t.space[3] },
+    count: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.meta },
+    item: {
+      borderBottomColor: t.color.border,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      gap: t.space[1],
+      paddingVertical: t.space[4],
+    },
+    pressed: { opacity: 0.7 },
+    nameRow: { alignItems: 'center', flexDirection: 'row', gap: t.space[2] },
+    name: {
+      color: t.color.text,
+      fontFamily: t.font.bold,
+      fontSize: t.type.bodyLarge,
+      lineHeight: 24,
+    },
+    domain: { color: t.color.accentText, fontFamily: t.font.medium, fontSize: t.type.meta },
+    meta: { color: t.color.textMuted, fontFamily: t.font.regular, fontSize: t.type.meta },
+  })

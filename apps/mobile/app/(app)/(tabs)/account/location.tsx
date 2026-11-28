@@ -1,4 +1,3 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { countryName, KNOWN_COUNTRIES } from '@dn/domain'
 import type { UserPreferences } from '@dn/schemas'
 import { useState } from 'react'
@@ -9,13 +8,16 @@ import {
   PreferencesPage,
   SectionHeading,
   SettingsPage,
-  settingsStyles as s,
   useSavePreferences,
+  useSettingsStyles,
 } from '../../../../components/account/settings'
+import { type Tokens, useTokens } from '../../../../lib/theme'
 
 const COUNTRIES = [...KNOWN_COUNTRIES].sort((a, b) => countryName(a).localeCompare(countryName(b)))
 
 export default function LocationSettingsScreen() {
+  const s = useSettingsStyles()
+  const styles = createStyles(useTokens())
   const save = useSavePreferences()
   const [pickerOpen, setPickerOpen] = useState(false)
   const [countryError, setCountryError] = useState<string | null>(null)
@@ -129,6 +131,8 @@ function CountryChoice({
   label: string
   onPress: () => void
 }) {
+  const s = useSettingsStyles()
+  const styles = createStyles(useTokens())
   return (
     <Pressable
       accessibilityRole="button"
@@ -148,41 +152,46 @@ function CountryChoice({
   )
 }
 
-const styles = StyleSheet.create({
-  selectionRow: {
-    alignItems: 'center',
-    borderBottomColor: t.color.border,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    minHeight: t.size.tap,
-  },
-  selectionLabel: { color: t.color.text, fontFamily: t.font.bold, fontSize: t.type.body },
-  selectionValue: {
-    color: t.color.textSecondary,
-    fontFamily: t.font.medium,
-    fontSize: t.type.body,
-  },
-  sheetScrim: { backgroundColor: 'rgba(18, 18, 18, 0.48)', flex: 1, justifyContent: 'flex-end' },
-  sheet: { backgroundColor: t.color.elevated, maxHeight: '82%', padding: t.space[5] },
-  sheetHeader: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: t.space[3],
-  },
-  close: {
-    alignItems: 'center',
-    borderColor: t.color.rule,
-    borderWidth: 1,
-    justifyContent: 'center',
-    minHeight: t.size.tap,
-    paddingHorizontal: t.space[3],
-  },
-  closeText: { color: t.color.text, fontFamily: t.font.bold, fontSize: t.type.meta },
-  countryList: { gap: t.space[1], paddingBottom: t.space[3] },
-  countryChoice: { justifyContent: 'center', minHeight: t.size.tap, paddingHorizontal: t.space[3] },
-  countryChoiceActive: { backgroundColor: t.color.band },
-  countryChoiceText: { color: t.color.text, fontFamily: t.font.medium, fontSize: t.type.body },
-  countryChoiceTextActive: { color: t.color.bandText, fontFamily: t.font.bold },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    selectionRow: {
+      alignItems: 'center',
+      borderBottomColor: t.color.border,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      minHeight: t.size.tap,
+    },
+    selectionLabel: { color: t.color.text, fontFamily: t.font.bold, fontSize: t.type.body },
+    selectionValue: {
+      color: t.color.textSecondary,
+      fontFamily: t.font.medium,
+      fontSize: t.type.body,
+    },
+    sheetScrim: { backgroundColor: 'rgba(18, 18, 18, 0.48)', flex: 1, justifyContent: 'flex-end' },
+    sheet: { backgroundColor: t.color.elevated, maxHeight: '82%', padding: t.space[5] },
+    sheetHeader: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginBottom: t.space[3],
+    },
+    close: {
+      alignItems: 'center',
+      borderColor: t.color.rule,
+      borderWidth: 1,
+      justifyContent: 'center',
+      minHeight: t.size.tap,
+      paddingHorizontal: t.space[3],
+    },
+    closeText: { color: t.color.text, fontFamily: t.font.bold, fontSize: t.type.meta },
+    countryList: { gap: t.space[1], paddingBottom: t.space[3] },
+    countryChoice: {
+      justifyContent: 'center',
+      minHeight: t.size.tap,
+      paddingHorizontal: t.space[3],
+    },
+    countryChoiceActive: { backgroundColor: t.color.band },
+    countryChoiceText: { color: t.color.text, fontFamily: t.font.medium, fontSize: t.type.body },
+    countryChoiceTextActive: { color: t.color.bandText, fontFamily: t.font.bold },
+  })

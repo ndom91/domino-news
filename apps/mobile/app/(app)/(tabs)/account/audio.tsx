@@ -1,4 +1,3 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { savePreferencesMutation } from '@dn/queries'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -11,8 +10,10 @@ import {
 import { Button, TextField } from '../../../../components/ui'
 import { api } from '../../../../lib/api'
 import { authClient } from '../../../../lib/auth-client'
+import { type Tokens, useTokens } from '../../../../lib/theme'
 
 export default function AudioSettingsScreen() {
+  const styles = createStyles(useTokens())
   const session = authClient.useSession()
   const queryClient = useQueryClient()
   const save = useMutation(savePreferencesMutation(api, queryClient))
@@ -86,9 +87,10 @@ export default function AudioSettingsScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  section: { gap: t.space[3] },
-  row: { flexDirection: 'row', gap: t.space[2] },
-  text: { color: t.color.textSecondary, fontFamily: t.font.regular, fontSize: t.type.body },
-  error: { color: t.color.error },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    section: { gap: t.space[3] },
+    row: { flexDirection: 'row', gap: t.space[2] },
+    text: { color: t.color.textSecondary, fontFamily: t.font.regular, fontSize: t.type.body },
+    error: { color: t.color.error },
+  })

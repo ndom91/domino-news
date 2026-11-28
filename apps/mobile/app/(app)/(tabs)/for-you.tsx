@@ -1,4 +1,3 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { forYouReasonText } from '@dn/domain'
 import type { ForYouReason, ForYouResponse } from '@dn/schemas'
 import Feather from '@expo/vector-icons/Feather'
@@ -13,14 +12,18 @@ import {
   MessageView,
   QueryScreen,
   Screen,
-  uiStyles,
+  useUiStyles,
 } from '../../../components/ui'
 import { queries } from '../../../lib/api'
+import { type Tokens, useTokens } from '../../../lib/theme'
 import { useStoryFeedback } from '../../../lib/use-story-feedback'
 
 type FeedItem = ForYouResponse['items'][number]
 
 export default function ForYouScreen() {
+  const t = useTokens()
+  const styles = createStyles(t)
+  const uiStyles = useUiStyles()
   const router = useRouter()
   const feed = useInfiniteQuery(queries.forYou())
 
@@ -103,6 +106,8 @@ export default function ForYouScreen() {
 }
 
 function ForYouCard({ item, now }: { item: FeedItem; now: string }) {
+  const t = useTokens()
+  const styles = createStyles(t)
   const { signal, hidden, update, isPending, isError } = useStoryFeedback(
     item.story.id,
     item.feedback,
@@ -172,90 +177,100 @@ function reasonText(reasons: ForYouReason[]): string {
   return reasons.slice(0, 2).map(forYouReasonText).join(' · ')
 }
 
-const styles = StyleSheet.create({
-  masthead: {
-    backgroundColor: t.color.band,
-    gap: t.space[2],
-    margin: -t.space[4],
-    padding: t.space[5],
-  },
-  kickerMark: { backgroundColor: t.color.accent, height: 6, width: 52 },
-  eyebrow: {
-    color: t.color.bandMuted,
-    fontFamily: t.font.bold,
-    fontSize: t.type.meta,
-    letterSpacing: 1,
-    marginTop: t.space[3],
-    textTransform: 'uppercase',
-  },
-  heading: { color: t.color.bandText, fontFamily: t.font.black, fontSize: 42, letterSpacing: -1.5 },
-  intro: {
-    color: t.color.bandText,
-    fontFamily: t.font.regular,
-    fontSize: t.type.body,
-    lineHeight: 23,
-    maxWidth: 320,
-  },
-  briefingLink: {
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    gap: t.space[2],
-    minHeight: t.size.tap,
-  },
-  briefingLinkText: {
-    color: t.color.bandText,
-    fontFamily: t.font.semibold,
-    fontSize: t.type.meta,
-    textDecorationLine: 'underline',
-  },
-  setup: {
-    backgroundColor: t.color.warningSubtle,
-    gap: t.space[3],
-    marginTop: t.space[6],
-    padding: t.space[4],
-  },
-  setupTitle: { color: t.color.text, fontFamily: t.font.black, fontSize: t.type.headline },
-  setupText: {
-    color: t.color.textSecondary,
-    fontFamily: t.font.regular,
-    fontSize: t.type.body,
-    lineHeight: 23,
-  },
-  listHeader: { marginBottom: t.space[6] },
-  separator: { height: t.space[6] },
-  card: { gap: t.space[2] },
-  why: {
-    borderLeftColor: t.color.accent,
-    borderLeftWidth: 3,
-    gap: t.space[1],
-    marginLeft: t.space[3],
-    paddingLeft: t.space[3],
-  },
-  whyTitle: {
-    color: t.color.textMuted,
-    fontFamily: t.font.bold,
-    fontSize: t.type.meta,
-    textTransform: 'uppercase',
-  },
-  whyText: {
-    color: t.color.textSecondary,
-    fontFamily: t.font.medium,
-    fontSize: t.type.meta,
-    lineHeight: 18,
-  },
-  feedback: { flexDirection: 'row', gap: t.space[2], justifyContent: 'flex-end' },
-  feedbackButton: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: t.size.tap,
-    minWidth: t.size.tap,
-  },
-  feedbackButtonSelected: { backgroundColor: t.color.successSubtle },
-  hiddenCard: { backgroundColor: t.color.sunken, gap: t.space[3], padding: t.space[4] },
-  hiddenHeading: { alignItems: 'center', flexDirection: 'row', gap: t.space[2] },
-  hiddenTitle: { color: t.color.text, fontFamily: t.font.bold, fontSize: t.type.body },
-  hiddenStory: { color: t.color.textSecondary, fontFamily: t.font.regular, fontSize: t.type.meta },
-  error: { color: t.color.error, fontFamily: t.font.medium, fontSize: t.type.meta },
-  pressed: { opacity: 0.65 },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    masthead: {
+      backgroundColor: t.color.band,
+      gap: t.space[2],
+      margin: -t.space[4],
+      padding: t.space[5],
+    },
+    kickerMark: { backgroundColor: t.color.accent, height: 6, width: 52 },
+    eyebrow: {
+      color: t.color.bandMuted,
+      fontFamily: t.font.bold,
+      fontSize: t.type.meta,
+      letterSpacing: 1,
+      marginTop: t.space[3],
+      textTransform: 'uppercase',
+    },
+    heading: {
+      color: t.color.bandText,
+      fontFamily: t.font.black,
+      fontSize: 42,
+      letterSpacing: -1.5,
+    },
+    intro: {
+      color: t.color.bandText,
+      fontFamily: t.font.regular,
+      fontSize: t.type.body,
+      lineHeight: 23,
+      maxWidth: 320,
+    },
+    briefingLink: {
+      alignItems: 'center',
+      alignSelf: 'flex-start',
+      flexDirection: 'row',
+      gap: t.space[2],
+      minHeight: t.size.tap,
+    },
+    briefingLinkText: {
+      color: t.color.bandText,
+      fontFamily: t.font.semibold,
+      fontSize: t.type.meta,
+      textDecorationLine: 'underline',
+    },
+    setup: {
+      backgroundColor: t.color.warningSubtle,
+      gap: t.space[3],
+      marginTop: t.space[6],
+      padding: t.space[4],
+    },
+    setupTitle: { color: t.color.text, fontFamily: t.font.black, fontSize: t.type.headline },
+    setupText: {
+      color: t.color.textSecondary,
+      fontFamily: t.font.regular,
+      fontSize: t.type.body,
+      lineHeight: 23,
+    },
+    listHeader: { marginBottom: t.space[6] },
+    separator: { height: t.space[6] },
+    card: { gap: t.space[2] },
+    why: {
+      borderLeftColor: t.color.accent,
+      borderLeftWidth: 3,
+      gap: t.space[1],
+      marginLeft: t.space[3],
+      paddingLeft: t.space[3],
+    },
+    whyTitle: {
+      color: t.color.textMuted,
+      fontFamily: t.font.bold,
+      fontSize: t.type.meta,
+      textTransform: 'uppercase',
+    },
+    whyText: {
+      color: t.color.textSecondary,
+      fontFamily: t.font.medium,
+      fontSize: t.type.meta,
+      lineHeight: 18,
+    },
+    feedback: { flexDirection: 'row', gap: t.space[2], justifyContent: 'flex-end' },
+    feedbackButton: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: t.size.tap,
+      minWidth: t.size.tap,
+    },
+    feedbackButtonSelected: { backgroundColor: t.color.successSubtle },
+    hiddenCard: { backgroundColor: t.color.sunken, gap: t.space[3], padding: t.space[4] },
+    hiddenHeading: { alignItems: 'center', flexDirection: 'row', gap: t.space[2] },
+    hiddenTitle: { color: t.color.text, fontFamily: t.font.bold, fontSize: t.type.body },
+    hiddenStory: {
+      color: t.color.textSecondary,
+      fontFamily: t.font.regular,
+      fontSize: t.type.meta,
+    },
+    error: { color: t.color.error, fontFamily: t.font.medium, fontSize: t.type.meta },
+    pressed: { opacity: 0.65 },
+  })

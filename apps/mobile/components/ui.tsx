@@ -1,5 +1,5 @@
 import { ApiError } from '@dn/api-client'
-import { nativeTokens as t } from '@dn/design-tokens/native'
+import { nativeTokens } from '@dn/design-tokens/native'
 import { DESK_SLOT, type Desk } from '@dn/schemas'
 import { Redirect } from 'expo-router'
 import type { ReactNode } from 'react'
@@ -14,8 +14,11 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { isUnauthorized } from '../lib/api'
+import { type Tokens, useTokens } from '../lib/theme'
 
 export function Screen({ children, top = false }: { children: ReactNode; top?: boolean }) {
+  const t = useTokens()
+  const styles = createStyles(t)
   return (
     <SafeAreaView edges={top ? ['top', 'left', 'right'] : ['left', 'right']} style={styles.screen}>
       {children}
@@ -36,6 +39,8 @@ export function Button({
   tone?: 'dark' | 'light'
   accessibilityLabel?: string
 }) {
+  const t = useTokens()
+  const styles = createStyles(t)
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel ?? children}
@@ -71,6 +76,8 @@ export function TextField({
   style,
   ...input
 }: TextInputProps & { label?: string; hint?: string }) {
+  const t = useTokens()
+  const styles = createStyles(t)
   const field = (
     <TextInput
       accessibilityLabel={label}
@@ -92,13 +99,16 @@ export function TextField({
 /** A desk's fill and the text colour that reads on it; the neutral slot until a story has a desk. */
 export function deskColors(desk: Desk | null): { fill: string; ink: string } {
   const slot = desk ? DESK_SLOT[desk] : 0
+  const { narrative, narrativeText } = nativeTokens.color
   return {
-    fill: t.color.narrative[slot] ?? t.color.narrative[0],
-    ink: t.color.narrativeText[slot] ?? t.color.narrativeText[0],
+    fill: narrative[slot] ?? narrative[0],
+    ink: narrativeText[slot] ?? narrativeText[0],
   }
 }
 
 export function LoadingView({ label = 'Loading' }: { label?: string }) {
+  const t = useTokens()
+  const styles = createStyles(t)
   return (
     <View accessibilityLabel={label} accessibilityRole="progressbar" style={styles.state}>
       <ActivityIndicator color={t.color.accentText} />
@@ -116,6 +126,8 @@ export function MessageView({
   detail: string
   action?: { label: string; onPress: () => void }
 }) {
+  const t = useTokens()
+  const styles = createStyles(t)
   return (
     <View accessibilityRole="alert" style={styles.message}>
       <Text style={styles.messageTitle}>{title}</Text>
@@ -194,6 +206,8 @@ export function LoadMoreFooter({
   }
   label: string
 }) {
+  const t = useTokens()
+  const styles = createStyles(t)
   if (!query.hasNextPage && !query.isFetchNextPageError) return null
   let buttonLabel = label
   if (query.isFetchNextPageError) buttonLabel = 'Try again'
@@ -212,67 +226,74 @@ export function LoadMoreFooter({
   )
 }
 
-export const uiStyles = StyleSheet.create({
-  eyebrow: {
-    color: t.color.textMuted,
-    fontFamily: t.font.bold,
-    fontSize: t.type.meta,
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-  },
-  label: {
-    color: t.color.text,
-    fontFamily: t.font.black,
-    fontSize: t.type.body,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-  },
-  content: { flexGrow: 1, padding: t.space[4], paddingBottom: t.space[12] },
-})
+/** Shared text and layout styles for the current theme. */
+export function useUiStyles() {
+  return createUiStyles(useTokens())
+}
 
-const styles = StyleSheet.create({
-  screen: { backgroundColor: t.color.canvas, flex: 1 },
-  button: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: t.size.tap,
-    paddingHorizontal: t.space[4],
-  },
-  buttonDark: { backgroundColor: t.color.band },
-  buttonLight: { borderColor: t.color.rule, borderWidth: 1, backgroundColor: t.color.surface },
-  buttonDisabled: { opacity: 0.45 },
-  buttonPressed: { opacity: 0.72 },
-  buttonText: { fontFamily: t.font.bold, fontSize: t.type.body },
-  buttonTextDark: { color: t.color.bandText },
-  buttonTextLight: { color: t.color.text },
-  field: { gap: t.space[2] },
-  fieldLabel: { color: t.color.textSecondary, fontFamily: t.font.bold, fontSize: t.type.label },
-  fieldHint: {
-    color: t.color.textMuted,
-    fontFamily: t.font.regular,
-    fontSize: t.type.meta,
-    lineHeight: 19,
-  },
-  input: {
-    backgroundColor: t.color.surface,
-    borderColor: t.color.borderStrong,
-    borderWidth: 1,
-    color: t.color.text,
-    fontFamily: t.font.regular,
-    fontSize: t.type.body,
-    minHeight: t.size.tap,
-    paddingHorizontal: t.space[3],
-  },
-  state: { alignItems: 'center', flex: 1, gap: t.space[3], justifyContent: 'center' },
-  stateText: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.body },
-  message: { gap: t.space[3], padding: t.space[6] },
-  messageTitle: { color: t.color.text, fontFamily: t.font.bold, fontSize: t.type.headline },
-  messageDetail: {
-    color: t.color.textSecondary,
-    fontFamily: t.font.regular,
-    fontSize: t.type.body,
-    lineHeight: t.type.body * t.lineHeight.body,
-  },
-  more: { gap: t.space[2], marginTop: t.space[6] },
-  pageError: { color: t.color.error, fontFamily: t.font.medium, fontSize: t.type.meta },
-})
+const createUiStyles = (t: Tokens) =>
+  StyleSheet.create({
+    eyebrow: {
+      color: t.color.textMuted,
+      fontFamily: t.font.bold,
+      fontSize: t.type.meta,
+      letterSpacing: 1,
+      textTransform: 'uppercase',
+    },
+    label: {
+      color: t.color.text,
+      fontFamily: t.font.black,
+      fontSize: t.type.body,
+      letterSpacing: 0.8,
+      textTransform: 'uppercase',
+    },
+    content: { flexGrow: 1, padding: t.space[4], paddingBottom: t.space[12] },
+  })
+
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    screen: { backgroundColor: t.color.canvas, flex: 1 },
+    button: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: t.size.tap,
+      paddingHorizontal: t.space[4],
+    },
+    buttonDark: { backgroundColor: t.color.text },
+    buttonLight: { borderColor: t.color.rule, borderWidth: 1, backgroundColor: t.color.surface },
+    buttonDisabled: { opacity: 0.45 },
+    buttonPressed: { opacity: 0.72 },
+    buttonText: { fontFamily: t.font.bold, fontSize: t.type.body },
+    buttonTextDark: { color: t.color.canvas },
+    buttonTextLight: { color: t.color.text },
+    field: { gap: t.space[2] },
+    fieldLabel: { color: t.color.textSecondary, fontFamily: t.font.bold, fontSize: t.type.label },
+    fieldHint: {
+      color: t.color.textMuted,
+      fontFamily: t.font.regular,
+      fontSize: t.type.meta,
+      lineHeight: 19,
+    },
+    input: {
+      backgroundColor: t.color.surface,
+      borderColor: t.color.borderStrong,
+      borderWidth: 1,
+      color: t.color.text,
+      fontFamily: t.font.regular,
+      fontSize: t.type.body,
+      minHeight: t.size.tap,
+      paddingHorizontal: t.space[3],
+    },
+    state: { alignItems: 'center', flex: 1, gap: t.space[3], justifyContent: 'center' },
+    stateText: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.body },
+    message: { gap: t.space[3], padding: t.space[6] },
+    messageTitle: { color: t.color.text, fontFamily: t.font.bold, fontSize: t.type.headline },
+    messageDetail: {
+      color: t.color.textSecondary,
+      fontFamily: t.font.regular,
+      fontSize: t.type.body,
+      lineHeight: t.type.body * t.lineHeight.body,
+    },
+    more: { gap: t.space[2], marginTop: t.space[6] },
+    pageError: { color: t.color.error, fontFamily: t.font.medium, fontSize: t.type.meta },
+  })

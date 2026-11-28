@@ -1,4 +1,3 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { formatDate, layoutNarrative, plural, relationLabel } from '@dn/domain'
 import { DESK_LABELS, type NarrativeDetail } from '@dn/schemas'
 import { useQuery } from '@tanstack/react-query'
@@ -13,9 +12,10 @@ import {
   MessageView,
   QueryScreen,
   Screen,
-  uiStyles,
+  useUiStyles,
 } from '../../../components/ui'
 import { queries } from '../../../lib/api'
+import { type Tokens, useTokens } from '../../../lib/theme'
 
 export default function NarrativeScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>()
@@ -49,6 +49,10 @@ function NarrativeContent({
   updates: Parameters<typeof StoryUpdates>[0]['items']
   retryUpdates?: () => void
 }) {
+  const t = useTokens()
+  const styles = createStyles(t)
+  const uiStyles = useUiStyles()
+  const markerCenter = t.space[4] + 7
   const router = useRouter()
   const [lastMarkerCenter, setLastMarkerCenter] = useState<number | null>(null)
   // Oldest first, each with the earlier story it most directly continues, as on the web.
@@ -152,91 +156,90 @@ function NarrativeContent({
   )
 }
 
-const markerCenter = t.space[4] + 7
-
-const styles = StyleSheet.create({
-  deskBar: {
-    marginBottom: t.space[4],
-    minHeight: 30,
-    paddingHorizontal: t.space[3],
-    justifyContent: 'center',
-  },
-  deskBarText: {
-    fontFamily: t.font.bold,
-    fontSize: t.type.meta,
-    letterSpacing: 0.7,
-    textTransform: 'uppercase',
-  },
-  titleRow: { alignItems: 'flex-start', flexDirection: 'row', gap: t.space[3] },
-  title: {
-    color: t.color.text,
-    flex: 1,
-    fontFamily: t.font.black,
-    fontSize: 34,
-    letterSpacing: -0.8,
-    lineHeight: 35,
-  },
-  description: {
-    color: t.color.textSecondary,
-    fontFamily: t.font.regular,
-    fontSize: t.type.bodyLarge,
-    lineHeight: 25,
-    marginTop: t.space[3],
-  },
-  meta: {
-    color: t.color.textMuted,
-    fontFamily: t.font.medium,
-    fontSize: t.type.meta,
-    marginTop: t.space[4],
-  },
-  timeline: { gap: t.space[4], marginTop: t.space[10] },
-  timelineItems: { gap: 0, position: 'relative' },
-  timelineItem: { flexDirection: 'row', minHeight: 116, paddingBottom: t.space[4] },
-  timelineItemLast: { flexDirection: 'row', minHeight: 116 },
-  markerColumn: { alignItems: 'center', width: 24 },
-  marker: {
-    backgroundColor: t.color.accent,
-    borderColor: t.color.canvas,
-    borderRadius: 7,
-    borderWidth: 3,
-    height: 14,
-    marginTop: t.space[4],
-    width: 14,
-    zIndex: 1,
-  },
-  rail: {
-    backgroundColor: t.color.borderStrong,
-    left: 11,
-    position: 'absolute',
-    top: markerCenter,
-    width: 2,
-  },
-  story: {
-    backgroundColor: t.color.surface,
-    borderColor: t.color.border,
-    borderWidth: StyleSheet.hairlineWidth,
-    flex: 1,
-    gap: t.space[2],
-    padding: t.space[4],
-  },
-  storyDate: { color: t.color.accentText, fontFamily: t.font.bold, fontSize: t.type.meta },
-  storyTitle: { color: t.color.text, fontFamily: t.font.black, fontSize: 22, lineHeight: 24 },
-  storySummary: {
-    color: t.color.textSecondary,
-    fontFamily: t.font.regular,
-    fontSize: t.type.body,
-    lineHeight: 22,
-  },
-  storyMeta: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.meta },
-  relation: {
-    borderTopColor: t.color.border,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    color: t.color.textSecondary,
-    fontFamily: t.font.medium,
-    fontSize: t.type.meta,
-    lineHeight: 18,
-    marginTop: t.space[1],
-    paddingTop: t.space[2],
-  },
-  pressed: { opacity: 0.7 },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    deskBar: {
+      marginBottom: t.space[4],
+      minHeight: 30,
+      paddingHorizontal: t.space[3],
+      justifyContent: 'center',
+    },
+    deskBarText: {
+      fontFamily: t.font.bold,
+      fontSize: t.type.meta,
+      letterSpacing: 0.7,
+      textTransform: 'uppercase',
+    },
+    titleRow: { alignItems: 'flex-start', flexDirection: 'row', gap: t.space[3] },
+    title: {
+      color: t.color.text,
+      flex: 1,
+      fontFamily: t.font.black,
+      fontSize: 34,
+      letterSpacing: -0.8,
+      lineHeight: 35,
+    },
+    description: {
+      color: t.color.textSecondary,
+      fontFamily: t.font.regular,
+      fontSize: t.type.bodyLarge,
+      lineHeight: 25,
+      marginTop: t.space[3],
+    },
+    meta: {
+      color: t.color.textMuted,
+      fontFamily: t.font.medium,
+      fontSize: t.type.meta,
+      marginTop: t.space[4],
+    },
+    timeline: { gap: t.space[4], marginTop: t.space[10] },
+    timelineItems: { gap: 0, position: 'relative' },
+    timelineItem: { flexDirection: 'row', minHeight: 116, paddingBottom: t.space[4] },
+    timelineItemLast: { flexDirection: 'row', minHeight: 116 },
+    markerColumn: { alignItems: 'center', width: 24 },
+    marker: {
+      backgroundColor: t.color.accent,
+      borderColor: t.color.canvas,
+      borderRadius: 7,
+      borderWidth: 3,
+      height: 14,
+      marginTop: t.space[4],
+      width: 14,
+      zIndex: 1,
+    },
+    rail: {
+      backgroundColor: t.color.borderStrong,
+      left: 11,
+      position: 'absolute',
+      top: t.space[4] + 7,
+      width: 2,
+    },
+    story: {
+      backgroundColor: t.color.surface,
+      borderColor: t.color.border,
+      borderWidth: StyleSheet.hairlineWidth,
+      flex: 1,
+      gap: t.space[2],
+      padding: t.space[4],
+    },
+    storyDate: { color: t.color.accentText, fontFamily: t.font.bold, fontSize: t.type.meta },
+    storyTitle: { color: t.color.text, fontFamily: t.font.black, fontSize: 22, lineHeight: 24 },
+    storySummary: {
+      color: t.color.textSecondary,
+      fontFamily: t.font.regular,
+      fontSize: t.type.body,
+      lineHeight: 22,
+    },
+    storyMeta: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.meta },
+    relation: {
+      borderTopColor: t.color.border,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      color: t.color.textSecondary,
+      fontFamily: t.font.medium,
+      fontSize: t.type.meta,
+      lineHeight: 18,
+      marginTop: t.space[1],
+      paddingTop: t.space[2],
+    },
+    pressed: { opacity: 0.7 },
+  })

@@ -1,4 +1,3 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import {
   countryName,
   ONE_SIDED_MIN_RATED,
@@ -12,10 +11,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { StoryCard } from '../../../../components/story-card'
-import { Button, QueryScreen, Screen, uiStyles } from '../../../../components/ui'
+import { Button, QueryScreen, Screen, useUiStyles } from '../../../../components/ui'
 import { api, queries } from '../../../../lib/api'
+import { type Tokens, useTokens } from '../../../../lib/theme'
 
 export default function BlindspotScreen() {
+  const uiStyles = useUiStyles()
+  const styles = createStyles(useTokens())
   const router = useRouter()
   const queryClient = useQueryClient()
   const insights = useQuery(queries.insights())
@@ -84,6 +86,8 @@ function ReadingInsights({
   now: string
   onManageHistory: () => void
 }) {
+  const uiStyles = useUiStyles()
+  const styles = createStyles(useTokens())
   const hasInsights = data.missedDevelopments.length > 0 || data.gaps.length > 0
 
   return (
@@ -143,6 +147,8 @@ function ReadingInsights({
 }
 
 function OneSidedCoverage({ data, now }: { data: Insights['oneSided']; now: string }) {
+  const uiStyles = useUiStyles()
+  const styles = createStyles(useTokens())
   const country = data.country ? countryName(data.country) : null
 
   return (
@@ -179,47 +185,67 @@ function OneSidedCoverage({ data, now }: { data: Insights['oneSided']; now: stri
   )
 }
 
-const styles = StyleSheet.create({
-  hero: {
-    backgroundColor: t.color.band,
-    gap: t.space[2],
-    margin: -t.space[4],
-    padding: t.space[5],
-  },
-  heading: { color: t.color.bandText, fontFamily: t.font.black, fontSize: 42, letterSpacing: -1.5 },
-  heroDetail: { color: t.color.bandMuted, fontFamily: t.font.semibold, fontSize: t.type.bodyLarge },
-  section: { gap: t.space[4], marginTop: t.space[8] },
-  sectionTitle: { color: t.color.text, fontFamily: t.font.black, fontSize: t.type.headline },
-  description: {
-    color: t.color.textSecondary,
-    fontFamily: t.font.regular,
-    fontSize: t.type.body,
-    lineHeight: 23,
-  },
-  note: {
-    color: t.color.textMuted,
-    fontFamily: t.font.medium,
-    fontSize: t.type.meta,
-    lineHeight: 18,
-  },
-  error: { color: t.color.error, fontFamily: t.font.medium, fontSize: t.type.body, lineHeight: 22 },
-  narrative: { gap: t.space[3] },
-  narrativeTitle: { color: t.color.text, fontFamily: t.font.black, fontSize: t.type.headline },
-  caption: {
-    color: t.color.textMuted,
-    fontFamily: t.font.medium,
-    fontSize: t.type.meta,
-    lineHeight: 18,
-  },
-  gaps: { gap: t.space[4] },
-  gap: { borderTopColor: t.color.rule, borderTopWidth: 2, gap: t.space[1], paddingTop: t.space[3] },
-  gapTitle: { color: t.color.text, fontFamily: t.font.black, fontSize: t.type.bodyLarge },
-  historyNote: { gap: t.space[3], marginTop: t.space[8] },
-  oneSidedStory: { gap: t.space[2] },
-  oneSidedCaption: {
-    color: t.color.textMuted,
-    fontFamily: t.font.bold,
-    fontSize: t.type.meta,
-    textTransform: 'uppercase',
-  },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    hero: {
+      backgroundColor: t.color.band,
+      gap: t.space[2],
+      margin: -t.space[4],
+      padding: t.space[5],
+    },
+    heading: {
+      color: t.color.bandText,
+      fontFamily: t.font.black,
+      fontSize: 42,
+      letterSpacing: -1.5,
+    },
+    heroDetail: {
+      color: t.color.bandMuted,
+      fontFamily: t.font.semibold,
+      fontSize: t.type.bodyLarge,
+    },
+    section: { gap: t.space[4], marginTop: t.space[8] },
+    sectionTitle: { color: t.color.text, fontFamily: t.font.black, fontSize: t.type.headline },
+    description: {
+      color: t.color.textSecondary,
+      fontFamily: t.font.regular,
+      fontSize: t.type.body,
+      lineHeight: 23,
+    },
+    note: {
+      color: t.color.textMuted,
+      fontFamily: t.font.medium,
+      fontSize: t.type.meta,
+      lineHeight: 18,
+    },
+    error: {
+      color: t.color.error,
+      fontFamily: t.font.medium,
+      fontSize: t.type.body,
+      lineHeight: 22,
+    },
+    narrative: { gap: t.space[3] },
+    narrativeTitle: { color: t.color.text, fontFamily: t.font.black, fontSize: t.type.headline },
+    caption: {
+      color: t.color.textMuted,
+      fontFamily: t.font.medium,
+      fontSize: t.type.meta,
+      lineHeight: 18,
+    },
+    gaps: { gap: t.space[4] },
+    gap: {
+      borderTopColor: t.color.rule,
+      borderTopWidth: 2,
+      gap: t.space[1],
+      paddingTop: t.space[3],
+    },
+    gapTitle: { color: t.color.text, fontFamily: t.font.black, fontSize: t.type.bodyLarge },
+    historyNote: { gap: t.space[3], marginTop: t.space[8] },
+    oneSidedStory: { gap: t.space[2] },
+    oneSidedCaption: {
+      color: t.color.textMuted,
+      fontFamily: t.font.bold,
+      fontSize: t.type.meta,
+      textTransform: 'uppercase',
+    },
+  })

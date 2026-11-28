@@ -1,10 +1,12 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { Stack } from 'expo-router'
 import { StyleSheet } from 'react-native'
 import { EditionStrip } from '../../../../components/edition-strip'
+import { type Tokens, useTokens } from '../../../../lib/theme'
 
 // Account settings push inside the tab, like the system Settings apps, so the tab bar stays.
 export default function AccountLayout() {
+  const t = useTokens()
+  const styles = createStyles(t)
   return (
     <Stack
       screenOptions={{
@@ -29,13 +31,14 @@ export default function AccountLayout() {
   )
 }
 
-const styles = StyleSheet.create({
-  screen: { backgroundColor: t.color.canvas },
-  header: { backgroundColor: t.color.band },
-  headerTitle: {
-    color: t.color.bandText,
-    fontFamily: t.font.black,
-    fontSize: t.type.body,
-    letterSpacing: -0.3,
-  },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    screen: { backgroundColor: t.color.canvas },
+    header: { backgroundColor: t.color.band },
+    headerTitle: {
+      color: t.color.bandText,
+      fontFamily: t.font.black,
+      fontSize: t.type.body,
+      letterSpacing: -0.3,
+    },
+  })

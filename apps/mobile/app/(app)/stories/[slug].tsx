@@ -1,4 +1,3 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { useQuery } from '@tanstack/react-query'
 import { Stack, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
@@ -9,7 +8,7 @@ import { StoryConnections } from '../../../components/story-detail/story-connect
 import { StoryHeader } from '../../../components/story-detail/story-header'
 import { StoryNavigation } from '../../../components/story-detail/story-navigation'
 import { StoryReporting } from '../../../components/story-detail/story-reporting'
-import { useStoryTheme } from '../../../components/story-detail/story-theme'
+import { type StoryTokens, useStoryTheme } from '../../../components/story-detail/story-theme'
 import { StoryUpdates } from '../../../components/story-detail/story-updates'
 import { WhoReported } from '../../../components/story-detail/who-reported'
 import { StoryLeanMeter } from '../../../components/story-lean'
@@ -27,6 +26,7 @@ export default function StoryScreen() {
   const preferences = useQuery(queries.preferences())
   const storyId = story.data?.id
   const theme = useStoryTheme()
+  const styles = createStyles(theme)
   const scroll = useRef<ScrollViewInstance>(null)
   const heroHeight = useRef(0)
   const reportingY = useRef(0)
@@ -132,11 +132,12 @@ export default function StoryScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: { paddingBottom: t.space[12] },
-  sections: { paddingHorizontal: t.space[4] },
-})
+const createStyles = (t: StoryTokens) =>
+  StyleSheet.create({
+    screen: { flex: 1 },
+    content: { paddingBottom: t.space[12] },
+    sections: { paddingHorizontal: t.space[4] },
+  })
 
 async function shareStory(slug: string) {
   const url = `${apiUrl}/stories/${encodeURIComponent(slug)}`

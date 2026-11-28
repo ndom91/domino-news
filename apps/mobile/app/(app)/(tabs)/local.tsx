@@ -1,4 +1,3 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { countryName, localScopeTitle } from '@dn/domain'
 import Feather from '@expo/vector-icons/Feather'
 import { useInfiniteQuery } from '@tanstack/react-query'
@@ -11,11 +10,15 @@ import {
   MessageView,
   QueryScreen,
   Screen,
-  uiStyles,
+  useUiStyles,
 } from '../../../components/ui'
 import { queries } from '../../../lib/api'
+import { type Tokens, useTokens } from '../../../lib/theme'
 
 export default function LocalScreen() {
+  const t = useTokens()
+  const styles = createStyles(t)
+  const uiStyles = useUiStyles()
   const router = useRouter()
   const feed = useInfiniteQuery(queries.local())
   return (
@@ -99,22 +102,23 @@ export default function LocalScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  header: { gap: t.space[3], marginBottom: t.space[5] },
-  titleRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  settings: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: t.size.tap,
-    minWidth: t.size.tap,
-  },
-  pressed: { opacity: 0.7 },
-  heading: { color: t.color.text, fontFamily: t.font.black, fontSize: t.type.display },
-  text: {
-    color: t.color.textSecondary,
-    fontFamily: t.font.regular,
-    fontSize: t.type.body,
-    lineHeight: 22,
-  },
-  item: { gap: t.space[3], marginBottom: t.space[5] },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    header: { gap: t.space[3], marginBottom: t.space[5] },
+    titleRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
+    settings: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: t.size.tap,
+      minWidth: t.size.tap,
+    },
+    pressed: { opacity: 0.7 },
+    heading: { color: t.color.text, fontFamily: t.font.black, fontSize: t.type.display },
+    text: {
+      color: t.color.textSecondary,
+      fontFamily: t.font.regular,
+      fontSize: t.type.body,
+      lineHeight: 22,
+    },
+    item: { gap: t.space[3], marginBottom: t.space[5] },
+  })

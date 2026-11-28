@@ -1,4 +1,3 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
@@ -10,6 +9,7 @@ import {
 } from '../../lib/apple-sign-in'
 import { authClient } from '../../lib/auth-client'
 import { forgetForYouAlerts } from '../../lib/for-you-alerts'
+import { type Tokens, useTokens } from '../../lib/theme'
 import { TextField } from '../ui'
 import { ConfirmationDialog } from './confirmation-dialog'
 import { SettingsRow } from './settings'
@@ -21,6 +21,7 @@ import { SettingsRow } from './settings'
  * server a token it revokes as it deletes the account (App Store Guideline 5.1.1(v)).
  */
 export function DeleteAccount() {
+  const styles = createStyles(useTokens())
   const router = useRouter()
   const queryClient = useQueryClient()
   const [confirming, setConfirming] = useState(false)
@@ -128,7 +129,13 @@ export function DeleteAccount() {
   )
 }
 
-const styles = StyleSheet.create({
-  error: { color: t.color.error, fontFamily: t.font.medium, fontSize: t.type.body, lineHeight: 22 },
-  rowError: { paddingHorizontal: t.space[4], paddingVertical: t.space[3] },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    error: {
+      color: t.color.error,
+      fontFamily: t.font.medium,
+      fontSize: t.type.body,
+      lineHeight: 22,
+    },
+    rowError: { paddingHorizontal: t.space[4], paddingVertical: t.space[3] },
+  })

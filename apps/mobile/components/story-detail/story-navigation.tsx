@@ -1,7 +1,7 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import Feather from '@expo/vector-icons/Feather'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { type Tokens, useTokens } from '../../lib/theme'
 
 /** The same dark navigation bar for story screens and their design previews. */
 export function StoryNavigation({
@@ -15,6 +15,8 @@ export function StoryNavigation({
   onBack: () => void
   onShare: () => void
 }) {
+  const t = useTokens()
+  const styles = createStyles(t)
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.header}>
       <View style={styles.row}>
@@ -50,23 +52,29 @@ export function StoryNavigation({
     </SafeAreaView>
   )
 }
-const styles = StyleSheet.create({
-  header: { backgroundColor: t.color.band },
-  row: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    minHeight: 56,
-    paddingHorizontal: t.space[2],
-  },
-  button: { alignItems: 'center', height: t.size.tap, justifyContent: 'center', width: t.size.tap },
-  title: {
-    color: t.color.bandText,
-    fontFamily: t.font.black,
-    fontSize: t.type.body,
-    flex: 1,
-    minWidth: 0,
-    textAlign: 'center',
-  },
-  scrolled: { fontFamily: t.font.condensed, textAlign: 'left' },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    header: { backgroundColor: t.color.band },
+    row: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      minHeight: 56,
+      paddingHorizontal: t.space[2],
+    },
+    button: {
+      alignItems: 'center',
+      height: t.size.tap,
+      justifyContent: 'center',
+      width: t.size.tap,
+    },
+    title: {
+      color: t.color.bandText,
+      fontFamily: t.font.black,
+      fontSize: t.type.body,
+      flex: 1,
+      minWidth: 0,
+      textAlign: 'center',
+    },
+    scrolled: { fontFamily: t.font.condensed, textAlign: 'left' },
+  })

@@ -1,4 +1,3 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, Switch, Text, View } from 'react-native'
 import { SectionHeading, SettingsPage } from '../../../../components/account/settings'
@@ -11,9 +10,12 @@ import {
   forYouAlertsStatus,
   syncForYouAlerts,
 } from '../../../../lib/for-you-alerts'
+import { type Tokens, useTokens } from '../../../../lib/theme'
 
 /** Confirms this installed device's server-side For You alert subscription. */
 export default function AlertSettingsScreen() {
+  const t = useTokens()
+  const styles = createStyles(t)
   const [status, setStatus] = useState<ForYouAlertsStatus | null>(null)
   const [pending, setPending] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -95,22 +97,28 @@ export default function AlertSettingsScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  description: {
-    color: t.color.textSecondary,
-    fontFamily: t.font.regular,
-    fontSize: t.type.body,
-    lineHeight: 23,
-  },
-  error: { color: t.color.error, fontFamily: t.font.medium, fontSize: t.type.body, lineHeight: 22 },
-  errorGroup: { gap: t.space[2] },
-  label: { color: t.color.text, fontFamily: t.font.bold, fontSize: t.type.body },
-  note: {
-    color: t.color.textMuted,
-    fontFamily: t.font.medium,
-    fontSize: t.type.meta,
-    lineHeight: 18,
-  },
-  section: { gap: t.space[4] },
-  switchRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    description: {
+      color: t.color.textSecondary,
+      fontFamily: t.font.regular,
+      fontSize: t.type.body,
+      lineHeight: 23,
+    },
+    error: {
+      color: t.color.error,
+      fontFamily: t.font.medium,
+      fontSize: t.type.body,
+      lineHeight: 22,
+    },
+    errorGroup: { gap: t.space[2] },
+    label: { color: t.color.text, fontFamily: t.font.bold, fontSize: t.type.body },
+    note: {
+      color: t.color.textMuted,
+      fontFamily: t.font.medium,
+      fontSize: t.type.meta,
+      lineHeight: 18,
+    },
+    section: { gap: t.space[4] },
+    switchRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
+  })

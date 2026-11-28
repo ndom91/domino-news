@@ -1,7 +1,10 @@
+import { nativeDarkTokens, nativeTokens } from '@dn/design-tokens/native'
 import * as SecureStore from 'expo-secure-store'
-import { Appearance } from 'react-native'
+import { createContext, use } from 'react'
+import { Appearance, useColorScheme } from 'react-native'
 
 export type ThemeChoice = 'system' | 'light' | 'dark'
+export type Tokens = typeof nativeTokens | typeof nativeDarkTokens
 
 const KEY = 'theme'
 
@@ -19,4 +22,14 @@ export function applyTheme(choice: ThemeChoice) {
 export function saveTheme(choice: ThemeChoice) {
   applyTheme(choice)
   SecureStore.setItem(KEY, choice)
+}
+
+/** Forces a subtree light or dark, for previews such as `app/dev/story-hero.tsx`. */
+export const ThemeOverride = createContext<'light' | 'dark' | null>(null)
+
+/** The design tokens for the current appearance. Build colour styles from these, not `nativeTokens`. */
+export function useTokens(): Tokens {
+  const override = use(ThemeOverride)
+  const system = useColorScheme()
+  return (override ?? system) === 'dark' ? nativeDarkTokens : nativeTokens
 }

@@ -1,4 +1,3 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import {
   DESK_LABELS,
   DESKS,
@@ -13,6 +12,7 @@ import {
   type UserPreferencesUpdate,
 } from '@dn/schemas'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { type Tokens, useTokens } from '../lib/theme'
 import { deskColors } from './ui'
 
 type FeedPickSection = 'regions' | 'desks' | 'topics'
@@ -35,6 +35,8 @@ export function FeedPicks({
   disabled: boolean
   onChange: (update: Pick<UserPreferencesUpdate, 'regions' | 'desks' | 'topics'>) => void
 }) {
+  const t = useTokens()
+  const styles = createStyles(t)
   return (
     <View style={styles.container}>
       {sections.includes('regions') ? (
@@ -100,6 +102,8 @@ export function ChipPicker<T extends string>({
   tintFor?: (value: T) => string
   titleFor: (value: T) => string
 }) {
+  const t = useTokens()
+  const styles = createStyles(t)
   return (
     <View style={styles.pickGroup}>
       <Text style={styles.groupLabel}>{label}</Text>
@@ -144,27 +148,28 @@ function toggle<T>(items: readonly T[], item: T): T[] {
   return items.includes(item) ? items.filter((value) => value !== item) : [...items, item]
 }
 
-const styles = StyleSheet.create({
-  container: { gap: t.space[4] },
-  topicSection: { gap: t.space[4] },
-  pickGroup: { gap: t.space[2] },
-  groupLabel: {
-    color: t.color.textMuted,
-    fontFamily: t.font.bold,
-    fontSize: t.type.meta,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-  },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] },
-  chip: {
-    borderColor: t.color.borderStrong,
-    borderWidth: 1,
-    justifyContent: 'center',
-    minHeight: t.size.tap,
-    paddingHorizontal: t.space[3],
-  },
-  chipSelected: { backgroundColor: t.color.band, borderColor: t.color.band },
-  chipText: { color: t.color.textSecondary, fontFamily: t.font.bold, fontSize: t.type.meta },
-  chipTextSelected: { color: t.color.bandText },
-  pressed: { opacity: 0.68 },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    container: { gap: t.space[4] },
+    topicSection: { gap: t.space[4] },
+    pickGroup: { gap: t.space[2] },
+    groupLabel: {
+      color: t.color.textMuted,
+      fontFamily: t.font.bold,
+      fontSize: t.type.meta,
+      letterSpacing: 0.8,
+      textTransform: 'uppercase',
+    },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] },
+    chip: {
+      borderColor: t.color.borderStrong,
+      borderWidth: 1,
+      justifyContent: 'center',
+      minHeight: t.size.tap,
+      paddingHorizontal: t.space[3],
+    },
+    chipSelected: { backgroundColor: t.color.band, borderColor: t.color.band },
+    chipText: { color: t.color.textSecondary, fontFamily: t.font.bold, fontSize: t.type.meta },
+    chipTextSelected: { color: t.color.bandText },
+    pressed: { opacity: 0.68 },
+  })

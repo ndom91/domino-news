@@ -1,4 +1,3 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { plural, shortRelative, stripCitations } from '@dn/domain'
 import { DESK_LABELS, type StoryLead, type StoryListItem } from '@dn/schemas'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
@@ -13,10 +12,13 @@ import {
   Screen,
 } from '../../../components/ui'
 import { queries } from '../../../lib/api'
+import { type Tokens, useTokens } from '../../../lib/theme'
 
 const tidy = (text: string) => stripCitations(text).replace(/\s+([.,;:])/g, '$1')
 
 export default function LatestScreen() {
+  const t = useTokens()
+  const styles = createStyles(t)
   const front = useQuery(queries.front())
   const stories = useInfiniteQuery(queries.storyList())
 
@@ -87,6 +89,7 @@ export default function LatestScreen() {
 
 /** The story page's hero in miniature: full-bleed desk fill, condensed title, coverage trace. */
 function LeadStory({ story, stories, now }: { story: StoryLead; stories: number; now: string }) {
+  const styles = createStyles(useTokens())
   const router = useRouter()
   const { fill, ink } = deskColors(story.desk)
   const narrative = story.narratives[0]
@@ -136,6 +139,7 @@ function LeadStory({ story, stories, now }: { story: StoryLead; stories: number;
 
 /** One editorial row: desk kicker, condensed headline, summary and who reported it. */
 function LatestRow({ story, now }: { story: StoryListItem; now: string }) {
+  const styles = createStyles(useTokens())
   const router = useRouter()
   const { fill } = deskColors(story.desk)
   const publishers = story.publishers
@@ -173,84 +177,85 @@ function LatestRow({ story, now }: { story: StoryListItem; now: string }) {
 
 const SHEET_OVERLAP = 20
 
-const styles = StyleSheet.create({
-  content: { flexGrow: 1, paddingBottom: t.space[12] },
-  inset: { paddingHorizontal: t.space[4] },
-  srOnly: { position: 'absolute', width: 1, height: 1, opacity: 0 },
-  pressed: { opacity: 0.8 },
-  hero: {
-    paddingHorizontal: t.space[4],
-    paddingTop: t.space[5],
-    paddingBottom: t.space[6] + SHEET_OVERLAP,
-  },
-  overscroll: { position: 'absolute', top: -1000, height: 1000, left: 0, right: 0 },
-  tags: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: t.space[3],
-    borderBottomWidth: 2,
-    paddingBottom: t.space[3],
-    marginBottom: t.space[3],
-  },
-  tag: { fontFamily: t.font.bold, fontSize: t.type.meta, textTransform: 'uppercase' },
-  narrative: {
-    fontFamily: t.font.semibold,
-    fontSize: t.type.label,
-    textDecorationLine: 'underline',
-    marginBottom: t.space[2],
-  },
-  heroTitle: { fontFamily: t.font.condensed, fontSize: 40, lineHeight: 40, letterSpacing: -0.8 },
-  heroSummary: {
-    fontFamily: t.font.regular,
-    fontSize: 17,
-    lineHeight: 26.5,
-    marginTop: t.space[4],
-  },
-  heroMeta: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: t.space[3],
-    borderTopWidth: 1,
-    paddingTop: t.space[3],
-    marginTop: t.space[5],
-  },
-  heroMetaText: { fontFamily: t.font.semibold, fontSize: t.type.meta },
-  // The list reads as a paper sheet laid over the hero, as on the story page.
-  sheet: {
-    backgroundColor: t.color.canvas,
-    borderTopColor: t.color.rule,
-    borderTopWidth: 6,
-    height: SHEET_OVERLAP,
-    marginHorizontal: t.space[2],
-    marginTop: -SHEET_OVERLAP,
-  },
-  row: {
-    // Margin, not padding, so the divider spans the same width as the heading's rule.
-    marginHorizontal: t.space[2] + t.space[4],
-    paddingVertical: t.space[5],
-    gap: t.space[2],
-    borderBottomColor: t.color.border,
-    borderBottomWidth: 1,
-  },
-  kicker: { flexDirection: 'row', alignItems: 'center', gap: t.space[2] },
-  swatch: { width: 10, height: 10 },
-  kickerText: { color: t.color.text, flex: 1, letterSpacing: 0.6 },
-  time: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.meta },
-  title: {
-    color: t.color.text,
-    fontFamily: t.font.condensed,
-    fontSize: 28,
-    lineHeight: 29,
-    letterSpacing: -0.4,
-  },
-  summary: {
-    color: t.color.textSecondary,
-    fontFamily: t.font.regular,
-    fontSize: t.type.body,
-    lineHeight: 23,
-  },
-  meta: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.meta },
-  metaStrong: { color: t.color.text, fontFamily: t.font.semibold },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    content: { flexGrow: 1, paddingBottom: t.space[12] },
+    inset: { paddingHorizontal: t.space[4] },
+    srOnly: { position: 'absolute', width: 1, height: 1, opacity: 0 },
+    pressed: { opacity: 0.8 },
+    hero: {
+      paddingHorizontal: t.space[4],
+      paddingTop: t.space[5],
+      paddingBottom: t.space[6] + SHEET_OVERLAP,
+    },
+    overscroll: { position: 'absolute', top: -1000, height: 1000, left: 0, right: 0 },
+    tags: {
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      gap: t.space[3],
+      borderBottomWidth: 2,
+      paddingBottom: t.space[3],
+      marginBottom: t.space[3],
+    },
+    tag: { fontFamily: t.font.bold, fontSize: t.type.meta, textTransform: 'uppercase' },
+    narrative: {
+      fontFamily: t.font.semibold,
+      fontSize: t.type.label,
+      textDecorationLine: 'underline',
+      marginBottom: t.space[2],
+    },
+    heroTitle: { fontFamily: t.font.condensed, fontSize: 40, lineHeight: 40, letterSpacing: -0.8 },
+    heroSummary: {
+      fontFamily: t.font.regular,
+      fontSize: 17,
+      lineHeight: 26.5,
+      marginTop: t.space[4],
+    },
+    heroMeta: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: t.space[3],
+      borderTopWidth: 1,
+      paddingTop: t.space[3],
+      marginTop: t.space[5],
+    },
+    heroMetaText: { fontFamily: t.font.semibold, fontSize: t.type.meta },
+    // The list reads as a paper sheet laid over the hero, as on the story page.
+    sheet: {
+      backgroundColor: t.color.canvas,
+      borderTopColor: t.color.rule,
+      borderTopWidth: 6,
+      height: SHEET_OVERLAP,
+      marginHorizontal: t.space[2],
+      marginTop: -SHEET_OVERLAP,
+    },
+    row: {
+      // Margin, not padding, so the divider spans the same width as the heading's rule.
+      marginHorizontal: t.space[2] + t.space[4],
+      paddingVertical: t.space[5],
+      gap: t.space[2],
+      borderBottomColor: t.color.border,
+      borderBottomWidth: 1,
+    },
+    kicker: { flexDirection: 'row', alignItems: 'center', gap: t.space[2] },
+    swatch: { width: 10, height: 10 },
+    kickerText: { color: t.color.text, flex: 1, letterSpacing: 0.6 },
+    time: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.meta },
+    title: {
+      color: t.color.text,
+      fontFamily: t.font.condensed,
+      fontSize: 28,
+      lineHeight: 29,
+      letterSpacing: -0.4,
+    },
+    summary: {
+      color: t.color.textSecondary,
+      fontFamily: t.font.regular,
+      fontSize: t.type.body,
+      lineHeight: 23,
+    },
+    meta: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.meta },
+    metaStrong: { color: t.color.text, fontFamily: t.font.semibold },
+  })

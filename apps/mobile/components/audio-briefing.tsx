@@ -1,10 +1,10 @@
-import { nativeTokens as t } from '@dn/design-tokens/native'
 import { audioClock, nextPlaybackRate, plural } from '@dn/domain'
 import Feather from '@expo/vector-icons/Feather'
 import { useAudioPlayerStatus } from 'expo-audio'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { type Tokens, useTokens } from '../lib/theme'
 import { type BriefingStage, useAudioBriefing } from './audio-briefing-provider'
 
 const STAGES: BriefingStage[] = ['selecting', 'writing', 'recording']
@@ -16,6 +16,8 @@ const STAGE_STATUS: Record<BriefingStage, string> = {
 const STEP_SUFFIX = { done: ', done', active: ', in progress', todo: '' }
 
 export function AudioBriefing({ available }: { available: boolean }) {
+  const t = useTokens()
+  const styles = createStyles(t)
   const router = useRouter()
   const { player, result, pending, error, stage, selected, generate, cancel, play } =
     useAudioBriefing()
@@ -232,166 +234,167 @@ export function AudioBriefing({ available }: { available: boolean }) {
   )
 }
 
-const styles = StyleSheet.create({
-  panel: {
-    borderTopColor: t.color.bandMuted,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    gap: t.space[2],
-    marginTop: t.space[5],
-    paddingTop: t.space[4],
-  },
-  topRow: { alignItems: 'center', flexDirection: 'row', gap: t.space[3] },
-  play: {
-    alignItems: 'center',
-    backgroundColor: t.color.accent,
-    height: 56,
-    justifyContent: 'center',
-    width: 56,
-  },
-  placeholder: {
-    alignItems: 'center',
-    borderColor: t.color.bandMuted,
-    borderWidth: 1,
-    height: 56,
-    justifyContent: 'center',
-    width: 56,
-  },
-  heading: { flex: 1, gap: t.space[1] },
-  headingRow: { alignItems: 'center', flexDirection: 'row', gap: t.space[2] },
-  titleGroup: {
-    alignItems: 'center',
-    flex: 1,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: t.space[2],
-  },
-  title: {
-    color: t.color.bandText,
-    fontFamily: t.font.bold,
-    fontSize: t.type.bodyLarge,
-    flexShrink: 1,
-  },
-  beta: {
-    borderColor: t.color.bandMuted,
-    borderWidth: 1,
-    color: t.color.bandText,
-    fontFamily: t.font.bold,
-    fontSize: t.type.meta,
-    paddingHorizontal: t.space[1],
-  },
-  subhead: {
-    color: t.color.bandMuted,
-    fontFamily: t.font.regular,
-    fontSize: t.type.meta,
-    lineHeight: 19,
-  },
-  // Negative margins keep the 44px tap target without pushing the subhead down,
-  // so the gear centres on the title line.
-  iconButton: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginVertical: -t.space[2],
-    minHeight: t.size.tap,
-    minWidth: t.size.tap,
-  },
-  steps: { flexDirection: 'row', gap: t.space[1], marginTop: t.space[2] },
-  step: { flex: 1, gap: t.space[2] },
-  stepBar: { borderColor: t.color.bandMuted, borderWidth: 1, height: 6 },
-  stepBarDone: { backgroundColor: t.color.bandText, borderColor: t.color.bandText },
-  stepBarActive: { backgroundColor: t.color.accent, borderColor: t.color.accent },
-  stepLabel: {
-    color: t.color.bandMuted,
-    fontFamily: t.font.regular,
-    fontSize: t.type.meta,
-    paddingRight: t.space[2],
-  },
-  stepLabelActive: { color: t.color.bandText, fontFamily: t.font.bold },
-  progressTrack: { backgroundColor: t.color.bandMuted, height: 4, marginTop: t.space[3] },
-  progressFill: { backgroundColor: t.color.accent, height: '100%' },
-  times: { flexDirection: 'row', justifyContent: 'space-between' },
-  time: {
-    color: t.color.bandMuted,
-    fontFamily: t.font.medium,
-    fontSize: t.type.meta,
-    fontVariant: ['tabular-nums'],
-  },
-  controls: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: t.space[1] },
-  smallControl: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: t.size.tap,
-    minWidth: t.size.tap,
-  },
-  controlText: { color: t.color.bandText, fontFamily: t.font.bold, fontSize: t.type.meta },
-  detailsButton: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: t.space[1],
-    justifyContent: 'flex-end',
-    minHeight: t.size.tap,
-    flexGrow: 1,
-  },
-  preparation: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-  },
-  prepareButton: {
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    backgroundColor: t.color.accent,
-    justifyContent: 'center',
-    minHeight: t.size.tap,
-    paddingHorizontal: t.space[4],
-    marginTop: t.space[2],
-  },
-  prepareText: { color: t.color.accentContrast, fontFamily: t.font.bold, fontSize: t.type.body },
-  inlineAction: { alignSelf: 'flex-start', justifyContent: 'center', minHeight: t.size.tap },
-  actionText: {
-    color: t.color.bandText,
-    fontFamily: t.font.semibold,
-    fontSize: t.type.meta,
-    textDecorationLine: 'underline',
-  },
-  disclaimer: { color: t.color.bandMuted, fontFamily: t.font.regular, fontSize: t.type.meta },
-  details: {
-    borderTopColor: t.color.bandMuted,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    gap: t.space[3],
-    marginTop: t.space[2],
-    paddingTop: t.space[4],
-  },
-  detailsHeading: { color: t.color.bandText, fontFamily: t.font.bold, fontSize: t.type.body },
-  transcript: {
-    color: t.color.bandText,
-    fontFamily: t.font.regular,
-    fontSize: t.type.body,
-    lineHeight: 24,
-  },
-  story: {
-    alignItems: 'center',
-    borderTopColor: t.color.bandMuted,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    flexDirection: 'row',
-    gap: t.space[3],
-    minHeight: t.size.tap,
-    paddingVertical: t.space[2],
-  },
-  storyNumber: {
-    color: t.color.bandMuted,
-    fontFamily: t.font.bold,
-    fontSize: t.type.meta,
-    fontVariant: ['tabular-nums'],
-  },
-  storyTitle: {
-    color: t.color.bandText,
-    flex: 1,
-    fontFamily: t.font.semibold,
-    fontSize: t.type.body,
-    lineHeight: 22,
-  },
-  error: { color: t.color.bandText, fontFamily: t.font.medium, fontSize: t.type.meta },
-  pressed: { opacity: 0.7 },
-  disabled: { opacity: 0.45 },
-})
+const createStyles = (t: Tokens) =>
+  StyleSheet.create({
+    panel: {
+      borderTopColor: t.color.bandMuted,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      gap: t.space[2],
+      marginTop: t.space[5],
+      paddingTop: t.space[4],
+    },
+    topRow: { alignItems: 'center', flexDirection: 'row', gap: t.space[3] },
+    play: {
+      alignItems: 'center',
+      backgroundColor: t.color.accent,
+      height: 56,
+      justifyContent: 'center',
+      width: 56,
+    },
+    placeholder: {
+      alignItems: 'center',
+      borderColor: t.color.bandMuted,
+      borderWidth: 1,
+      height: 56,
+      justifyContent: 'center',
+      width: 56,
+    },
+    heading: { flex: 1, gap: t.space[1] },
+    headingRow: { alignItems: 'center', flexDirection: 'row', gap: t.space[2] },
+    titleGroup: {
+      alignItems: 'center',
+      flex: 1,
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: t.space[2],
+    },
+    title: {
+      color: t.color.bandText,
+      fontFamily: t.font.bold,
+      fontSize: t.type.bodyLarge,
+      flexShrink: 1,
+    },
+    beta: {
+      borderColor: t.color.bandMuted,
+      borderWidth: 1,
+      color: t.color.bandText,
+      fontFamily: t.font.bold,
+      fontSize: t.type.meta,
+      paddingHorizontal: t.space[1],
+    },
+    subhead: {
+      color: t.color.bandMuted,
+      fontFamily: t.font.regular,
+      fontSize: t.type.meta,
+      lineHeight: 19,
+    },
+    // Negative margins keep the 44px tap target without pushing the subhead down,
+    // so the gear centres on the title line.
+    iconButton: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginVertical: -t.space[2],
+      minHeight: t.size.tap,
+      minWidth: t.size.tap,
+    },
+    steps: { flexDirection: 'row', gap: t.space[1], marginTop: t.space[2] },
+    step: { flex: 1, gap: t.space[2] },
+    stepBar: { borderColor: t.color.bandMuted, borderWidth: 1, height: 6 },
+    stepBarDone: { backgroundColor: t.color.bandText, borderColor: t.color.bandText },
+    stepBarActive: { backgroundColor: t.color.accent, borderColor: t.color.accent },
+    stepLabel: {
+      color: t.color.bandMuted,
+      fontFamily: t.font.regular,
+      fontSize: t.type.meta,
+      paddingRight: t.space[2],
+    },
+    stepLabelActive: { color: t.color.bandText, fontFamily: t.font.bold },
+    progressTrack: { backgroundColor: t.color.bandMuted, height: 4, marginTop: t.space[3] },
+    progressFill: { backgroundColor: t.color.accent, height: '100%' },
+    times: { flexDirection: 'row', justifyContent: 'space-between' },
+    time: {
+      color: t.color.bandMuted,
+      fontFamily: t.font.medium,
+      fontSize: t.type.meta,
+      fontVariant: ['tabular-nums'],
+    },
+    controls: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: t.space[1] },
+    smallControl: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: t.size.tap,
+      minWidth: t.size.tap,
+    },
+    controlText: { color: t.color.bandText, fontFamily: t.font.bold, fontSize: t.type.meta },
+    detailsButton: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      gap: t.space[1],
+      justifyContent: 'flex-end',
+      minHeight: t.size.tap,
+      flexGrow: 1,
+    },
+    preparation: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+    },
+    prepareButton: {
+      alignItems: 'center',
+      alignSelf: 'flex-start',
+      backgroundColor: t.color.accent,
+      justifyContent: 'center',
+      minHeight: t.size.tap,
+      paddingHorizontal: t.space[4],
+      marginTop: t.space[2],
+    },
+    prepareText: { color: t.color.accentContrast, fontFamily: t.font.bold, fontSize: t.type.body },
+    inlineAction: { alignSelf: 'flex-start', justifyContent: 'center', minHeight: t.size.tap },
+    actionText: {
+      color: t.color.bandText,
+      fontFamily: t.font.semibold,
+      fontSize: t.type.meta,
+      textDecorationLine: 'underline',
+    },
+    disclaimer: { color: t.color.bandMuted, fontFamily: t.font.regular, fontSize: t.type.meta },
+    details: {
+      borderTopColor: t.color.bandMuted,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      gap: t.space[3],
+      marginTop: t.space[2],
+      paddingTop: t.space[4],
+    },
+    detailsHeading: { color: t.color.bandText, fontFamily: t.font.bold, fontSize: t.type.body },
+    transcript: {
+      color: t.color.bandText,
+      fontFamily: t.font.regular,
+      fontSize: t.type.body,
+      lineHeight: 24,
+    },
+    story: {
+      alignItems: 'center',
+      borderTopColor: t.color.bandMuted,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      flexDirection: 'row',
+      gap: t.space[3],
+      minHeight: t.size.tap,
+      paddingVertical: t.space[2],
+    },
+    storyNumber: {
+      color: t.color.bandMuted,
+      fontFamily: t.font.bold,
+      fontSize: t.type.meta,
+      fontVariant: ['tabular-nums'],
+    },
+    storyTitle: {
+      color: t.color.bandText,
+      flex: 1,
+      fontFamily: t.font.semibold,
+      fontSize: t.type.body,
+      lineHeight: 22,
+    },
+    error: { color: t.color.bandText, fontFamily: t.font.medium, fontSize: t.type.meta },
+    pressed: { opacity: 0.7 },
+    disabled: { opacity: 0.45 },
+  })
