@@ -1,23 +1,22 @@
 import { nativeTokens as t } from '@dn/design-tokens/native'
-import { plural, stripCitations } from '@dn/domain'
-import { DESK_LABELS, type StoryLead } from '@dn/schemas'
+import { plural, shortRelative, stripCitations } from '@dn/domain'
+import { DESK_LABELS, type StoryLead, type StoryListItem } from '@dn/schemas'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
-import { StoryCard } from '../../../components/story-card'
+import { SourceTrace } from '../../../components/story-detail/source-trace'
 import {
-  Button,
   deskColors,
   LoadMoreFooter,
   MessageView,
   QueryScreen,
   Screen,
-  uiStyles,
 } from '../../../components/ui'
 import { queries } from '../../../lib/api'
 
+const tidy = (text: string) => stripCitations(text).replace(/\s+([.,;:])/g, '$1')
+
 export default function LatestScreen() {
-  const router = useRouter()
   const front = useQuery(queries.front())
   const stories = useInfiniteQuery(queries.storyList())
 
@@ -33,59 +32,49 @@ export default function LatestScreen() {
             const latest = pages
               .flatMap((page) => page.items)
               .filter((story) => story.id !== frontPage.lead?.id)
+            const lead = frontPage.lead
             return (
               <Screen>
                 <FlatList
-                  contentContainerStyle={uiStyles.content}
+                  contentContainerStyle={styles.content}
                   data={latest}
-                  ItemSeparatorComponent={() => <View style={styles.separator} />}
                   keyExtractor={(story) => story.id}
                   ListEmptyComponent={
-                    <MessageView
-                      detail="New stories usually arrive within 15 minutes."
-                      title="No stories yet"
-                    />
+                    <View style={styles.inset}>
+                      <MessageView
+                        detail="New stories usually arrive within 15 minutes."
+                        title="No stories yet"
+                      />
+                    </View>
                   }
                   ListFooterComponent={
-                    <LoadMoreFooter label="Show older stories" query={stories} />
+                    <View style={styles.inset}>
+                      <LoadMoreFooter label="Show older stories" query={stories} />
+                    </View>
                   }
                   ListHeaderComponent={
                     <>
-                      <View style={styles.edition}>
-                        <Text style={styles.editionLabel}>The latest reporting</Text>
-                        <Text style={styles.editionText}>
-                          {plural(frontPage.stats.stories, 'story', 'stories')} in the last 24 hours
-                        </Text>
-                      </View>
-                      {frontPage.lead ? (
-                        <View style={styles.lead}>
-                          <Text style={uiStyles.eyebrow}>Lead story</Text>
-                          <LeadStory story={frontPage.lead} />
-                        </View>
+                      <Text accessibilityRole="header" style={styles.srOnly}>
+                        The latest reporting
+                      </Text>
+                      {lead ? (
+                        <LeadStory
+                          now={frontPage.editionAt}
+                          stories={frontPage.stats.stories}
+                          story={lead}
+                        />
                       ) : null}
-                      <View style={styles.latestHeader}>
-                        <Text style={styles.section}>Latest</Text>
-                        <Text accessibilityLiveRegion="polite" style={styles.count}>
-                          {plural(latest.length, 'story', 'stories')}
-                        </Text>
-                      </View>
-                      {/* Spaced off the header's rule so the two borders don't read as one thick line. */}
-                      <View style={styles.browse}>
-                        <Button tone="light" onPress={() => router.push('/narratives')}>
-                          Browse narratives
-                        </Button>
-                      </View>
+                      {lead ? <View aria-hidden style={styles.sheet} /> : null}
                     </>
                   }
-                  ListHeaderComponentStyle={latest.length ? styles.listHeader : undefined}
                   refreshControl={
                     <RefreshControl
                       onRefresh={refresh}
                       refreshing={front.isRefetching || stories.isRefetching}
-                      tintColor={t.color.accentText}
+                      tintColor={lead ? deskColors(lead.desk).ink : t.color.accentText}
                     />
                   }
-                  renderItem={({ item }) => <StoryCard now={frontPage.editionAt} story={item} />}
+                  renderItem={({ item }) => <LatestRow now={frontPage.editionAt} story={item} />}
                 />
               </Screen>
             )
@@ -96,90 +85,172 @@ export default function LatestScreen() {
   )
 }
 
-function LeadStory({ story }: { story: StoryLead }) {
+/** The story page's hero in miniature: full-bleed desk fill, condensed title, coverage trace. */
+function LeadStory({ story, stories, now }: { story: StoryLead; stories: number; now: string }) {
   const router = useRouter()
-  // The same desk fill as the web hero and the story cards' bars.
   const { fill, ink } = deskColors(story.desk)
   const narrative = story.narratives[0]
+  const publishers = new Set(story.sources.map((s) => s.publisher.id)).size
   return (
     <Pressable
       accessibilityHint="Opens this story"
       accessibilityLabel={story.title}
       accessibilityRole="link"
       onPress={() => router.push(`/stories/${story.slug}`)}
-      style={({ pressed }) => [
-        styles.leadStory,
-        { backgroundColor: fill },
-        pressed ? styles.pressed : null,
-      ]}
+      style={({ pressed }) => [styles.hero, { backgroundColor: fill }, pressed && styles.pressed]}
     >
-      <View style={[styles.leadKicker, { borderBottomColor: ink }]}>
-        <Text numberOfLines={1} style={[styles.leadLabel, { color: ink }]}>
-          {narrative?.title ?? (story.desk ? DESK_LABELS[story.desk] : 'Story')}
+      {/* Extends the desk fill into iOS rubber-band overscroll. */}
+      <View
+        aria-hidden
+        pointerEvents="none"
+        style={[styles.overscroll, { backgroundColor: fill }]}
+      />
+      <View style={[styles.tags, { borderColor: ink }]}>
+        <Text numberOfLines={1} style={[styles.tag, { color: ink, flex: 1 }]}>
+          Most reported{story.desk ? ` · ${DESK_LABELS[story.desk]}` : ''}
         </Text>
-        <Text style={[styles.leadMeta, { color: ink }]}>Most reported today</Text>
+        <Text style={[styles.tag, { color: ink }]}>
+          {plural(stories, 'story', 'stories')} today
+        </Text>
       </View>
-      <Text style={[styles.leadTitle, { color: ink }]}>{story.title}</Text>
-      {story.summary ? (
-        <Text numberOfLines={5} style={[styles.leadSummary, { color: ink }]}>
-          {stripCitations(story.summary.body).replace(/\s+([.,;:])/g, '$1')}
+      {narrative ? (
+        <Text numberOfLines={1} style={[styles.narrative, { color: ink }]}>
+          {narrative.title}
         </Text>
       ) : null}
-      <Text style={[styles.leadMeta, { color: ink }]}>
-        {plural(story.sources.length, 'report')}
+      <Text style={[styles.heroTitle, { color: ink }]}>{story.title}</Text>
+      {story.summary ? (
+        <Text numberOfLines={5} style={[styles.heroSummary, { color: ink }]}>
+          {tidy(story.summary.body)}
+        </Text>
+      ) : null}
+      <View style={[styles.heroMeta, { borderColor: ink }]}>
+        <Text style={[styles.heroMetaText, { color: ink }]}>
+          {plural(publishers, 'publisher')} · {plural(story.sources.length, 'report')}
+        </Text>
+        <SourceTrace compact ink={ink} now={now} sources={story.sources} />
+      </View>
+    </Pressable>
+  )
+}
+
+/** One editorial row: desk kicker, condensed headline, summary and who reported it. */
+function LatestRow({ story, now }: { story: StoryListItem; now: string }) {
+  const router = useRouter()
+  const { fill } = deskColors(story.desk)
+  const publishers = story.publishers
+    .slice(0, 3)
+    .map((publisher) => publisher.name)
+    .join(' · ')
+  return (
+    <Pressable
+      accessibilityHint="Opens this story"
+      accessibilityLabel={story.title}
+      accessibilityRole="link"
+      onPress={() => router.push(`/stories/${story.slug}`)}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
+      <View style={styles.kicker}>
+        <View aria-hidden style={[styles.swatch, { backgroundColor: fill }]} />
+        <Text numberOfLines={1} style={[styles.tag, styles.kickerText]}>
+          {story.desk ? DESK_LABELS[story.desk] : 'Story'}
+        </Text>
+        <Text style={styles.time}>{shortRelative(story.lastUpdatedAt, new Date(now))}</Text>
+      </View>
+      <Text style={styles.title}>{story.title}</Text>
+      {story.summary ? (
+        <Text numberOfLines={3} style={styles.summary}>
+          {tidy(story.summary)}
+        </Text>
+      ) : null}
+      <Text numberOfLines={1} style={styles.meta}>
+        <Text style={styles.metaStrong}>{plural(story.sourceCount, 'report')}</Text>
+        {publishers ? ` · ${publishers}` : ''}
       </Text>
     </Pressable>
   )
 }
 
+const SHEET_OVERLAP = 20
+
 const styles = StyleSheet.create({
-  edition: {
-    borderBottomColor: t.color.rule,
-    borderBottomWidth: 2,
-    gap: t.space[2],
-    paddingBottom: t.space[4],
+  content: { flexGrow: 1, paddingBottom: t.space[12] },
+  inset: { paddingHorizontal: t.space[4] },
+  srOnly: { position: 'absolute', width: 1, height: 1, opacity: 0 },
+  pressed: { opacity: 0.8 },
+  hero: {
+    paddingHorizontal: t.space[4],
+    paddingTop: t.space[5],
+    paddingBottom: t.space[6] + SHEET_OVERLAP,
   },
-  editionLabel: { color: t.color.text, fontFamily: t.font.black, fontSize: t.type.headline },
-  editionText: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.meta },
-  lead: { gap: t.space[3], marginTop: t.space[6] },
-  leadStory: { gap: t.space[3], padding: t.space[4] },
-  leadKicker: { borderBottomWidth: 2, gap: t.space[1], paddingBottom: t.space[2] },
-  leadLabel: {
-    fontFamily: t.font.bold,
-    fontSize: t.type.meta,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-  },
-  leadTitle: {
-    fontFamily: t.font.black,
-    fontSize: 30,
-    letterSpacing: -0.6,
-    lineHeight: 31,
-  },
-  leadSummary: {
-    fontFamily: t.font.regular,
-    fontSize: t.type.bodyLarge,
-    lineHeight: 25,
-  },
-  leadMeta: { fontFamily: t.font.bold, fontSize: t.type.meta },
-  browse: { marginTop: t.space[3] },
-  pressed: { opacity: 0.7 },
-  latestHeader: {
-    alignItems: 'baseline',
-    borderBottomColor: t.color.rule,
-    borderBottomWidth: 2,
+  overscroll: { position: 'absolute', top: -1000, height: 1000, left: 0, right: 0 },
+  tags: {
     flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: t.space[3],
+    borderBottomWidth: 2,
+    paddingBottom: t.space[3],
+    marginBottom: t.space[3],
+  },
+  tag: { fontFamily: t.font.bold, fontSize: t.type.meta, textTransform: 'uppercase' },
+  narrative: {
+    fontFamily: t.font.semibold,
+    fontSize: t.type.label,
+    textDecorationLine: 'underline',
+    marginBottom: t.space[2],
+  },
+  heroTitle: { fontFamily: t.font.condensed, fontSize: 40, lineHeight: 40, letterSpacing: -0.8 },
+  heroSummary: {
+    fontFamily: t.font.regular,
+    fontSize: 17,
+    lineHeight: 26.5,
+    marginTop: t.space[4],
+  },
+  heroMeta: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: t.space[10],
-    paddingBottom: t.space[2],
+    gap: t.space[3],
+    borderTopWidth: 1,
+    paddingTop: t.space[3],
+    marginTop: t.space[5],
   },
-  section: {
+  heroMetaText: { fontFamily: t.font.semibold, fontSize: t.type.meta },
+  // The list reads as a paper sheet laid over the hero, as on the story page.
+  sheet: {
+    backgroundColor: t.color.canvas,
+    borderTopColor: t.color.rule,
+    borderTopWidth: 6,
+    height: SHEET_OVERLAP,
+    marginHorizontal: t.space[2],
+    marginTop: -SHEET_OVERLAP,
+  },
+  row: {
+    // Margin, not padding, so the divider spans the same width as the heading's rule.
+    marginHorizontal: t.space[2] + t.space[4],
+    paddingVertical: t.space[5],
+    gap: t.space[2],
+    borderBottomColor: t.color.border,
+    borderBottomWidth: 1,
+  },
+  kicker: { flexDirection: 'row', alignItems: 'center', gap: t.space[2] },
+  swatch: { width: 10, height: 10 },
+  kickerText: { color: t.color.text, flex: 1, letterSpacing: 0.6 },
+  time: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.meta },
+  title: {
     color: t.color.text,
-    fontFamily: t.font.black,
-    fontSize: t.type.section,
-    textTransform: 'uppercase',
+    fontFamily: t.font.condensed,
+    fontSize: 28,
+    lineHeight: 29,
+    letterSpacing: -0.4,
   },
-  count: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.meta },
-  listHeader: { marginBottom: t.space[4] },
-  separator: { height: t.space[3] },
+  summary: {
+    color: t.color.textSecondary,
+    fontFamily: t.font.regular,
+    fontSize: t.type.body,
+    lineHeight: 23,
+  },
+  meta: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.meta },
+  metaStrong: { color: t.color.text, fontFamily: t.font.semibold },
 })

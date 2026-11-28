@@ -12,6 +12,9 @@ import { useState } from 'react'
 import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { createMobileQueryClient } from '../lib/query-client'
+import { applyTheme, savedTheme } from '../lib/theme'
+
+applyTheme(savedTheme())
 
 // React Native has no window focus or online events. Without these, polling (a story's context)
 // keeps running in the background, and nothing refetches when the app or the network comes back.

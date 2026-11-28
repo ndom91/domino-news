@@ -17,7 +17,7 @@ shared Story query polls briefly and updates the screen when the exact summary v
 Previously generated Stories can still be read with the worker stopped.
 
 The Local tab uses the location saved in Account, or the API's connection-country fallback when
-available. Narratives remain accessible from Latest. The audio player and a link to the written
+available. Narratives open from the stories that belong to them. The audio player and a link to the written
 Briefing are on For You; opening the written Briefing updates the same last-opened checkpoint used
 by web.
 

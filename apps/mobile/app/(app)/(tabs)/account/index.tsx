@@ -2,6 +2,7 @@ import { nativeTokens as t } from '@dn/design-tokens/native'
 import { countryName, plural } from '@dn/domain'
 import type { UserPreferences } from '@dn/schemas'
 import { useQueryClient } from '@tanstack/react-query'
+import Constants from 'expo-constants'
 import { type Href, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Linking, StyleSheet, Text, View } from 'react-native'
@@ -16,6 +17,10 @@ import {
 import { uiStyles } from '../../../../components/ui'
 import { authClient } from '../../../../lib/auth-client'
 import { disableForYouAlerts } from '../../../../lib/for-you-alerts'
+import { savedTheme, saveTheme, type ThemeChoice } from '../../../../lib/theme'
+
+const THEMES: ThemeChoice[] = ['system', 'light', 'dark']
+const THEME_LABELS = { system: 'Match system', light: 'Light', dark: 'Dark' }
 
 export default function AccountScreen() {
   const router = useRouter()
@@ -24,6 +29,7 @@ export default function AccountScreen() {
   const [signingOut, setSigningOut] = useState(false)
   const [signOutError, setSignOutError] = useState<string | null>(null)
   const [contactError, setContactError] = useState<string | null>(null)
+  const [theme, setTheme] = useState(savedTheme)
   const user = session.data?.user
 
   async function openContact(url: string) {
@@ -60,6 +66,12 @@ export default function AccountScreen() {
   }
 
   const open = (href: Href) => () => router.push(href)
+
+  function cycleTheme() {
+    const next = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length] ?? 'system'
+    saveTheme(next)
+    setTheme(next)
+  }
 
   return (
     <PreferencesPage>
@@ -111,6 +123,14 @@ export default function AccountScreen() {
               onPress={open('/account/audio')}
               title="Audio briefing"
             />
+            <SettingsRow
+              accessibilityHint="Switches between matching the system, light and dark"
+              detail={THEME_LABELS[theme]}
+              icon={theme === 'dark' ? 'moon' : 'sun'}
+              kind="action"
+              onPress={cycleTheme}
+              title="Theme"
+            />
           </SettingsGroup>
 
           <SettingsGroup title="Privacy">
@@ -158,6 +178,7 @@ export default function AccountScreen() {
               {signOutError}
             </Text>
           ) : null}
+          <Text style={styles.version}>Version {Constants.expoConfig?.version}</Text>
         </SettingsPage>
       )}
     </PreferencesPage>
@@ -187,4 +208,11 @@ const styles = StyleSheet.create({
   },
   heading: { color: t.color.bandText, fontFamily: t.font.black, fontSize: 42, letterSpacing: -1.5 },
   name: { color: t.color.bandMuted, fontFamily: t.font.semibold, fontSize: t.type.bodyLarge },
+  version: {
+    color: t.color.textMuted,
+    fontFamily: t.font.regular,
+    fontSize: t.type.meta,
+    opacity: 0.6,
+    textAlign: 'center',
+  },
 })

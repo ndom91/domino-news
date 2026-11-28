@@ -82,6 +82,7 @@ export function SettingsRow({
   icon,
   title,
   detail,
+  accessibilityHint,
   kind = 'navigate',
   destructive = false,
   disabled = false,
@@ -90,6 +91,7 @@ export function SettingsRow({
   icon: FeatherName
   title: string
   detail?: string
+  accessibilityHint?: string
   kind?: 'navigate' | 'external' | 'action'
   destructive?: boolean
   disabled?: boolean
@@ -98,7 +100,7 @@ export function SettingsRow({
   const tint = destructive ? t.color.error : t.color.textSecondary
   return (
     <Pressable
-      accessibilityHint={kind === 'external' ? 'Opens outside the app' : undefined}
+      accessibilityHint={kind === 'external' ? 'Opens outside the app' : accessibilityHint}
       accessibilityLabel={detail ? `${title}, ${detail}` : title}
       accessibilityRole={kind === 'external' ? 'link' : 'button'}
       accessibilityState={{ disabled }}
