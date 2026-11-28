@@ -168,8 +168,8 @@ const createStyles = (t: Tokens) =>
       minHeight: t.size.tap,
       paddingHorizontal: t.space[3],
     },
-    chipSelected: { backgroundColor: t.color.band, borderColor: t.color.band },
+    chipSelected: { backgroundColor: t.color.text, borderColor: t.color.text },
     chipText: { color: t.color.textSecondary, fontFamily: t.font.bold, fontSize: t.type.meta },
-    chipTextSelected: { color: t.color.bandText },
+    chipTextSelected: { color: t.color.canvas },
     pressed: { opacity: 0.68 },
   })

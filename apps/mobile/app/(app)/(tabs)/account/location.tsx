@@ -191,7 +191,7 @@ const createStyles = (t: Tokens) =>
       minHeight: t.size.tap,
       paddingHorizontal: t.space[3],
     },
-    countryChoiceActive: { backgroundColor: t.color.band },
+    countryChoiceActive: { backgroundColor: t.color.text },
     countryChoiceText: { color: t.color.text, fontFamily: t.font.medium, fontSize: t.type.body },
-    countryChoiceTextActive: { color: t.color.bandText, fontFamily: t.font.bold },
+    countryChoiceTextActive: { color: t.color.canvas, fontFamily: t.font.bold },
   })

@@ -4,15 +4,15 @@ import { useQuery } from '@tanstack/react-query'
 import { Stack, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { PageHeader } from '../../../components/page-header'
 import { PublisherLogo } from '../../../components/publisher-logo'
-import { MessageView, QueryScreen, Screen, TextField, useUiStyles } from '../../../components/ui'
+import { MessageView, QueryScreen, Screen, TextField } from '../../../components/ui'
 import { queries } from '../../../lib/api'
 import { type Tokens, useTokens } from '../../../lib/theme'
 
 export default function PublishersScreen() {
   const t = useTokens()
   const styles = createStyles(t)
-  const uiStyles = useUiStyles()
   const router = useRouter()
   const publishers = useQuery(queries.publishers())
   const [search, setSearch] = useState('')
@@ -29,22 +29,23 @@ export default function PublishersScreen() {
           <Screen>
             <Stack.Screen options={{ title: 'Publishers' }} />
             <FlatList
-              contentContainerStyle={uiStyles.content}
+              contentContainerStyle={styles.content}
               data={items}
               keyboardShouldPersistTaps="handled"
               keyExtractor={(publisher) => publisher.id}
               ListEmptyComponent={
-                <MessageView
-                  detail="Try a different publisher name or domain."
-                  title={`No publishers match "${search.trim()}"`}
-                />
+                <View style={styles.inset}>
+                  <MessageView
+                    detail="Try a different publisher name or domain."
+                    title={`No publishers match “${search.trim()}”`}
+                  />
+                </View>
               }
               ListHeaderComponent={
-                <View style={styles.header}>
-                  <Text style={styles.heading}>Publishers</Text>
-                  <Text style={styles.intro}>
-                    See the publishers Domino Wire follows and how their reporting is used.
-                  </Text>
+                <PageHeader
+                  dek="See the publishers Domino Wire follows and how their reporting is used."
+                  title="Publishers"
+                >
                   <TextField
                     accessibilityLabel="Search publishers by name or domain"
                     autoCapitalize="none"
@@ -57,7 +58,7 @@ export default function PublishersScreen() {
                   <Text accessibilityLiveRegion="polite" style={styles.count}>
                     {plural(items.length, 'publisher')}
                   </Text>
-                </View>
+                </PageHeader>
               }
               renderItem={({ item }) => (
                 <Pressable
@@ -92,35 +93,27 @@ function publisherMeta(publisher: PublisherStats): string {
 
 const createStyles = (t: Tokens) =>
   StyleSheet.create({
-    header: { gap: t.space[3], paddingBottom: t.space[5] },
-    heading: {
-      color: t.color.text,
-      fontFamily: t.font.black,
-      fontSize: t.type.display,
-      lineHeight: 39,
-    },
-    intro: {
-      color: t.color.textSecondary,
-      fontFamily: t.font.regular,
-      fontSize: t.type.body,
-      lineHeight: 23,
-    },
-    input: { marginTop: t.space[3] },
+    content: { flexGrow: 1, paddingBottom: t.space[12] },
+    inset: { paddingHorizontal: t.space[4] },
+    input: { marginTop: t.space[2] },
     count: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.meta },
     item: {
+      marginHorizontal: t.space[4],
       borderBottomColor: t.color.border,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      gap: t.space[1],
-      paddingVertical: t.space[4],
+      borderBottomWidth: 1,
+      gap: t.space[2],
+      paddingVertical: t.space[5],
     },
-    pressed: { opacity: 0.7 },
-    nameRow: { alignItems: 'center', flexDirection: 'row', gap: t.space[2] },
+    pressed: { opacity: 0.8 },
+    nameRow: { alignItems: 'center', flexDirection: 'row', gap: t.space[3] },
     name: {
       color: t.color.text,
-      fontFamily: t.font.bold,
-      fontSize: t.type.bodyLarge,
-      lineHeight: 24,
+      flex: 1,
+      fontFamily: t.font.condensed,
+      fontSize: 28,
+      lineHeight: 29,
+      letterSpacing: -0.4,
     },
     domain: { color: t.color.accentText, fontFamily: t.font.medium, fontSize: t.type.meta },
-    meta: { color: t.color.textMuted, fontFamily: t.font.regular, fontSize: t.type.meta },
+    meta: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.meta },
   })

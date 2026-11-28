@@ -5,15 +5,10 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { AudioBriefing } from '../../../components/audio-briefing'
-import { StoryCard } from '../../../components/story-card'
-import {
-  Button,
-  LoadMoreFooter,
-  MessageView,
-  QueryScreen,
-  Screen,
-  useUiStyles,
-} from '../../../components/ui'
+import { FeedCallout } from '../../../components/feed-blocks'
+import { PageHeader } from '../../../components/page-header'
+import { StoryRow } from '../../../components/story-row'
+import { Button, LoadMoreFooter, MessageView, QueryScreen, Screen } from '../../../components/ui'
 import { queries } from '../../../lib/api'
 import { type Tokens, useTokens } from '../../../lib/theme'
 import { useStoryFeedback } from '../../../lib/use-story-feedback'
@@ -23,7 +18,6 @@ type FeedItem = ForYouResponse['items'][number]
 export default function ForYouScreen() {
   const t = useTokens()
   const styles = createStyles(t)
-  const uiStyles = useUiStyles()
   const router = useRouter()
   const feed = useInfiniteQuery(queries.forYou())
 
@@ -40,27 +34,30 @@ export default function ForYouScreen() {
         return (
           <Screen>
             <FlatList
-              contentContainerStyle={uiStyles.content}
+              contentContainerStyle={styles.content}
               data={items}
-              ItemSeparatorComponent={() => <View style={styles.separator} />}
               keyExtractor={(item) => item.story.id}
               ListEmptyComponent={
-                <MessageView
-                  detail="Check back soon for newly reported stories."
-                  title="Nothing new yet"
-                />
+                <View style={styles.inset}>
+                  <MessageView
+                    detail="Check back soon for newly reported stories."
+                    title="Nothing new yet"
+                  />
+                </View>
               }
-              ListFooterComponent={<LoadMoreFooter label="Show more stories" query={feed} />}
+              ListFooterComponent={
+                <View style={styles.inset}>
+                  <LoadMoreFooter label="Show more stories" query={feed} />
+                </View>
+              }
               ListHeaderComponent={
                 <>
-                  <View style={styles.masthead}>
-                    <View style={styles.kickerMark} />
-                    <Text style={styles.eyebrow}>Your edition</Text>
-                    <Text style={styles.heading}>For You</Text>
-                    <Text style={styles.intro}>
-                      Ranked around the regions, desks and topics you pick. Wider news still
-                      appears.
-                    </Text>
+                  <PageHeader
+                    dek="Ranked around the regions, desks and topics you pick. Wider news still appears."
+                    title="For You"
+                  />
+                  {/* The player is styled for the dark band, so it keeps a band panel of its own. */}
+                  <View style={styles.audio}>
                     <AudioBriefing
                       available={
                         first?.items
@@ -68,27 +65,25 @@ export default function ForYouScreen() {
                           .some(({ story }) => Boolean(story.summary?.trim())) ?? false
                       }
                     />
-                    <Pressable
-                      accessibilityRole="link"
-                      onPress={() => router.push('/briefing')}
-                      style={({ pressed }) => [styles.briefingLink, pressed && styles.pressed]}
-                    >
-                      <Text style={styles.briefingLinkText}>Read your briefing</Text>
-                      <Feather name="arrow-right" size={16} color={t.color.bandText} />
-                    </Pressable>
                   </View>
+                  <Pressable
+                    accessibilityRole="link"
+                    onPress={() => router.push('/briefing')}
+                    style={({ pressed }) => [styles.briefingLink, pressed && styles.pressed]}
+                  >
+                    <Text style={styles.briefingLinkText}>Read your briefing</Text>
+                    <Feather color={t.color.accentText} name="chevron-right" size={18} />
+                  </Pressable>
                   {!first?.personalised ? (
-                    <View style={styles.setup}>
-                      <Text style={styles.setupTitle}>Make this feed yours</Text>
-                      <Text style={styles.setupText}>
-                        Pick what matters to you and matching stories will move to the top.
-                      </Text>
+                    <FeedCallout
+                      detail="Pick what matters to you and matching stories will move to the top."
+                      title="Make this feed yours"
+                    >
                       <Button onPress={() => router.push('/account')}>Choose your picks</Button>
-                    </View>
+                    </FeedCallout>
                   ) : null}
                 </>
               }
-              ListHeaderComponentStyle={items.length ? styles.listHeader : undefined}
               refreshControl={
                 <RefreshControl
                   onRefresh={refresh}
@@ -96,7 +91,7 @@ export default function ForYouScreen() {
                   tintColor={t.color.accentText}
                 />
               }
-              renderItem={({ item }) => <ForYouCard item={item} now={now} />}
+              renderItem={({ item }) => <ForYouRow item={item} now={now} />}
             />
           </Screen>
         )
@@ -105,7 +100,7 @@ export default function ForYouScreen() {
   )
 }
 
-function ForYouCard({ item, now }: { item: FeedItem; now: string }) {
+function ForYouRow({ item, now }: { item: FeedItem; now: string }) {
   const t = useTokens()
   const styles = createStyles(t)
   const { signal, hidden, update, isPending, isError } = useStoryFeedback(
@@ -115,60 +110,71 @@ function ForYouCard({ item, now }: { item: FeedItem; now: string }) {
 
   if (hidden) {
     return (
-      <View accessibilityRole="alert" style={styles.hiddenCard}>
-        <View style={styles.hiddenHeading}>
-          <Feather color={t.color.accentText} name="eye-off" size={20} />
+      <View accessibilityRole="alert" style={styles.hiddenRow}>
+        <Feather color={t.color.textMuted} name="eye-off" size={18} />
+        <View style={styles.hiddenText}>
           <Text style={styles.hiddenTitle}>Hidden from For You</Text>
+          <Text numberOfLines={1} style={styles.hiddenStory}>
+            {item.story.title}
+          </Text>
         </View>
-        <Text numberOfLines={2} style={styles.hiddenStory}>
-          {item.story.title}
-        </Text>
-        <Button disabled={isPending} onPress={() => update(null)} tone="light">
-          Undo
-        </Button>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: isPending }}
+          disabled={isPending}
+          onPress={() => update(null)}
+          style={({ pressed }) => [styles.undo, pressed && styles.pressed]}
+        >
+          <Text style={styles.undoText}>Undo</Text>
+        </Pressable>
       </View>
     )
   }
 
   return (
-    <View style={styles.card}>
-      <StoryCard now={now} story={item.story} />
-      <View style={styles.why}>
-        <Text style={styles.whyTitle}>Why you’re seeing this</Text>
-        <Text style={styles.whyText}>{reasonText(item.reasons)}</Text>
-      </View>
-      <View style={styles.feedback}>
-        <Pressable
-          accessibilityLabel="More like this"
-          accessibilityRole="button"
-          accessibilityState={{ disabled: isPending, selected: signal === 'more' }}
-          disabled={isPending}
-          onPress={() => update(signal === 'more' ? null : 'more')}
-          style={({ pressed }) => [
-            styles.feedbackButton,
-            signal === 'more' ? styles.feedbackButtonSelected : null,
-            pressed ? styles.pressed : null,
-          ]}
-        >
-          <Feather color={t.color.text} name="thumbs-up" size={18} />
-        </Pressable>
-        <Pressable
-          accessibilityLabel="Less like this"
-          accessibilityRole="button"
-          accessibilityState={{ disabled: isPending }}
-          disabled={isPending}
-          onPress={() => update('less')}
-          style={({ pressed }) => [styles.feedbackButton, pressed ? styles.pressed : null]}
-        >
-          <Feather color={t.color.text} name="thumbs-down" size={18} />
-        </Pressable>
-      </View>
-      {isError ? (
-        <Text accessibilityLiveRegion="polite" style={styles.error}>
-          Couldn’t save that. Try again.
-        </Text>
-      ) : null}
-    </View>
+    <StoryRow
+      footer={
+        <>
+          <View style={styles.footer}>
+            <View style={styles.why}>
+              <Text style={styles.whyTitle}>Why you’re seeing this</Text>
+              <Text style={styles.whyText}>{reasonText(item.reasons)}</Text>
+            </View>
+            <Pressable
+              accessibilityLabel="More like this"
+              accessibilityRole="button"
+              accessibilityState={{ disabled: isPending, selected: signal === 'more' }}
+              disabled={isPending}
+              onPress={() => update(signal === 'more' ? null : 'more')}
+              style={({ pressed }) => [styles.feedbackButton, pressed && styles.pressed]}
+            >
+              <Feather
+                color={signal === 'more' ? t.color.accentText : t.color.textMuted}
+                name="thumbs-up"
+                size={18}
+              />
+            </Pressable>
+            <Pressable
+              accessibilityLabel="Less like this"
+              accessibilityRole="button"
+              accessibilityState={{ disabled: isPending }}
+              disabled={isPending}
+              onPress={() => update('less')}
+              style={({ pressed }) => [styles.feedbackButton, pressed && styles.pressed]}
+            >
+              <Feather color={t.color.textMuted} name="thumbs-down" size={18} />
+            </Pressable>
+          </View>
+          {isError ? (
+            <Text accessibilityLiveRegion="polite" style={styles.error}>
+              Couldn’t save that. Try again.
+            </Text>
+          ) : null}
+        </>
+      }
+      now={now}
+      story={item.story}
+    />
   )
 }
 
@@ -179,70 +185,29 @@ function reasonText(reasons: ForYouReason[]): string {
 
 const createStyles = (t: Tokens) =>
   StyleSheet.create({
-    masthead: {
+    content: { flexGrow: 1, paddingBottom: t.space[12] },
+    inset: { paddingHorizontal: t.space[4] },
+    audio: {
       backgroundColor: t.color.band,
-      gap: t.space[2],
-      margin: -t.space[4],
-      padding: t.space[5],
-    },
-    kickerMark: { backgroundColor: t.color.accent, height: 6, width: 52 },
-    eyebrow: {
-      color: t.color.bandMuted,
-      fontFamily: t.font.bold,
-      fontSize: t.type.meta,
-      letterSpacing: 1,
-      marginTop: t.space[3],
-      textTransform: 'uppercase',
-    },
-    heading: {
-      color: t.color.bandText,
-      fontFamily: t.font.black,
-      fontSize: 42,
-      letterSpacing: -1.5,
-    },
-    intro: {
-      color: t.color.bandText,
-      fontFamily: t.font.regular,
-      fontSize: t.type.body,
-      lineHeight: 23,
-      maxWidth: 320,
+      marginHorizontal: t.space[4],
+      marginTop: t.space[4],
+      paddingBottom: t.space[4],
+      paddingHorizontal: t.space[4],
     },
     briefingLink: {
       alignItems: 'center',
-      alignSelf: 'flex-start',
+      borderBottomColor: t.color.border,
+      borderBottomWidth: 1,
       flexDirection: 'row',
       gap: t.space[2],
+      justifyContent: 'space-between',
+      marginHorizontal: t.space[4],
       minHeight: t.size.tap,
+      paddingVertical: t.space[2],
     },
-    briefingLinkText: {
-      color: t.color.bandText,
-      fontFamily: t.font.semibold,
-      fontSize: t.type.meta,
-      textDecorationLine: 'underline',
-    },
-    setup: {
-      backgroundColor: t.color.warningSubtle,
-      gap: t.space[3],
-      marginTop: t.space[6],
-      padding: t.space[4],
-    },
-    setupTitle: { color: t.color.text, fontFamily: t.font.black, fontSize: t.type.headline },
-    setupText: {
-      color: t.color.textSecondary,
-      fontFamily: t.font.regular,
-      fontSize: t.type.body,
-      lineHeight: 23,
-    },
-    listHeader: { marginBottom: t.space[6] },
-    separator: { height: t.space[6] },
-    card: { gap: t.space[2] },
-    why: {
-      borderLeftColor: t.color.accent,
-      borderLeftWidth: 3,
-      gap: t.space[1],
-      marginLeft: t.space[3],
-      paddingLeft: t.space[3],
-    },
+    briefingLinkText: { color: t.color.text, fontFamily: t.font.semibold, fontSize: t.type.body },
+    footer: { alignItems: 'center', flexDirection: 'row', gap: t.space[1] },
+    why: { flex: 1, gap: 2 },
     whyTitle: {
       color: t.color.textMuted,
       fontFamily: t.font.bold,
@@ -255,22 +220,26 @@ const createStyles = (t: Tokens) =>
       fontSize: t.type.meta,
       lineHeight: 18,
     },
-    feedback: { flexDirection: 'row', gap: t.space[2], justifyContent: 'flex-end' },
     feedbackButton: {
       alignItems: 'center',
       justifyContent: 'center',
       minHeight: t.size.tap,
       minWidth: t.size.tap,
     },
-    feedbackButtonSelected: { backgroundColor: t.color.successSubtle },
-    hiddenCard: { backgroundColor: t.color.sunken, gap: t.space[3], padding: t.space[4] },
-    hiddenHeading: { alignItems: 'center', flexDirection: 'row', gap: t.space[2] },
-    hiddenTitle: { color: t.color.text, fontFamily: t.font.bold, fontSize: t.type.body },
-    hiddenStory: {
-      color: t.color.textSecondary,
-      fontFamily: t.font.regular,
-      fontSize: t.type.meta,
+    hiddenRow: {
+      alignItems: 'center',
+      borderBottomColor: t.color.border,
+      borderBottomWidth: 1,
+      flexDirection: 'row',
+      gap: t.space[3],
+      marginHorizontal: t.space[4],
+      paddingVertical: t.space[3],
     },
+    hiddenText: { flex: 1, gap: 2 },
+    hiddenTitle: { color: t.color.textSecondary, fontFamily: t.font.bold, fontSize: t.type.meta },
+    hiddenStory: { color: t.color.textMuted, fontFamily: t.font.regular, fontSize: t.type.meta },
+    undo: { justifyContent: 'center', minHeight: t.size.tap, paddingHorizontal: t.space[2] },
+    undoText: { color: t.color.accentText, fontFamily: t.font.bold, fontSize: t.type.meta },
     error: { color: t.color.error, fontFamily: t.font.medium, fontSize: t.type.meta },
     pressed: { opacity: 0.65 },
   })

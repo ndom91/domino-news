@@ -8,7 +8,7 @@ import {
   SettingsPage,
   useSettingsStyles,
 } from '../../../../components/account/settings'
-import { StoryCard } from '../../../../components/story-card'
+import { StoryRow } from '../../../../components/story-row'
 import { Button } from '../../../../components/ui'
 import { api, queries } from '../../../../lib/api'
 import { type Tokens, useTokens } from '../../../../lib/theme'
@@ -89,16 +89,21 @@ export default function LearnedSignalsScreen() {
             <Text style={s.note}>No stories are hidden.</Text>
           ) : null}
           {hiddenStories.data?.items.map((story) => (
-            <View key={story.id} style={styles.hiddenStory}>
-              <StoryCard now={hiddenAt} story={story} />
-              <Button
-                disabled={feedbackSave.isPending}
-                onPress={() => feedbackSave.mutate({ storyId: story.id, signal: null })}
-                tone="light"
-              >
-                Show in For You
-              </Button>
-            </View>
+            <StoryRow
+              footer={
+                <Button
+                  disabled={feedbackSave.isPending}
+                  onPress={() => feedbackSave.mutate({ storyId: story.id, signal: null })}
+                  tone="light"
+                >
+                  Show in For You
+                </Button>
+              }
+              key={story.id}
+              now={hiddenAt}
+              story={story}
+              style={styles.storyRow}
+            />
           ))}
           {feedbackSave.isError ? (
             <Text accessibilityLiveRegion="polite" style={s.error}>
@@ -139,5 +144,6 @@ const createStyles = (t: Tokens) =>
     detail: { color: t.color.textMuted, fontFamily: t.font.regular, fontSize: t.type.meta },
     action: { justifyContent: 'center', minHeight: t.size.tap, paddingHorizontal: t.space[2] },
     actionText: { color: t.color.accentText, fontFamily: t.font.bold, fontSize: t.type.meta },
-    hiddenStory: { gap: t.space[2] },
+    // The settings page already pads its content.
+    storyRow: { marginHorizontal: 0 },
   })

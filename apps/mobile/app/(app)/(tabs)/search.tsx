@@ -1,16 +1,24 @@
 import { plural, shortRelative } from '@dn/domain'
-import type { SearchHit, SearchResponse } from '@dn/schemas'
+import { DESK_LABELS, type SearchHit, type SearchResponse } from '@dn/schemas'
 import { useQuery } from '@tanstack/react-query'
 import { Redirect, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { LoadingView, MessageView, Screen, TextField, useUiStyles } from '../../../components/ui'
+import { PageHeader } from '../../../components/page-header'
+import { EditorialRow } from '../../../components/story-row'
+import {
+  deskColors,
+  LoadingView,
+  MessageView,
+  Screen,
+  TextField,
+  useUiStyles,
+} from '../../../components/ui'
 import { isUnauthorized, queries } from '../../../lib/api'
 import { type Tokens, useTokens } from '../../../lib/theme'
 
 export default function SearchScreen() {
   const styles = createStyles(useTokens())
-  const uiStyles = useUiStyles()
   const [draft, setDraft] = useState('')
   const [submitted, setSubmitted] = useState('')
   const search = useQuery(queries.search({ q: submitted }))
@@ -24,47 +32,51 @@ export default function SearchScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={uiStyles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.heading}>Search</Text>
-        <Text style={styles.intro}>Find a story or narrative across the reporting we track.</Text>
-        <View style={styles.searchRow}>
-          <TextField
-            accessibilityLabel="Search stories and narratives"
-            autoCapitalize="none"
-            autoCorrect={false}
-            onChangeText={setDraft}
-            onSubmitEditing={submit}
-            placeholder="Search the news"
-            returnKeyType="search"
-            style={styles.input}
-            value={draft}
-          />
-          <Pressable
-            accessibilityLabel="Search"
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !canSubmit }}
-            disabled={!canSubmit}
-            onPress={submit}
-            style={({ pressed }) => [
-              styles.submit,
-              !canSubmit ? styles.submitDisabled : null,
-              pressed ? styles.submitPressed : null,
-            ]}
-          >
-            <Text style={styles.submitText}>Search</Text>
-          </Pressable>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <PageHeader dek="Find a story or narrative across the reporting we track." title="Search">
+          <View style={styles.searchRow}>
+            <TextField
+              accessibilityLabel="Search stories and narratives"
+              autoCapitalize="none"
+              autoCorrect={false}
+              onChangeText={setDraft}
+              onSubmitEditing={submit}
+              placeholder="Search the news"
+              returnKeyType="search"
+              style={styles.input}
+              value={draft}
+            />
+            <Pressable
+              accessibilityLabel="Search"
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !canSubmit }}
+              disabled={!canSubmit}
+              onPress={submit}
+              style={({ pressed }) => [
+                styles.submit,
+                !canSubmit ? styles.submitDisabled : null,
+                pressed ? styles.submitPressed : null,
+              ]}
+            >
+              <Text style={styles.submitText}>Search</Text>
+            </Pressable>
+          </View>
+        </PageHeader>
+        <View style={styles.inset}>
+          {submitted.length === 0 ? (
+            <Text style={styles.help}>
+              Search stories and narratives by topic, place or person.
+            </Text>
+          ) : null}
+          {search.isPending && submitted ? <LoadingView label="Searching" /> : null}
+          {search.isError ? (
+            <MessageView
+              detail="Check your connection, then try your search again."
+              title="Search is unavailable"
+              action={{ label: 'Try again', onPress: search.refetch }}
+            />
+          ) : null}
         </View>
-        {submitted.length === 0 ? (
-          <Text style={styles.help}>Search stories and narratives by topic, place or person.</Text>
-        ) : null}
-        {search.isPending && submitted ? <LoadingView label="Searching" /> : null}
-        {search.isError ? (
-          <MessageView
-            detail="Check your connection, then try your search again."
-            title="Search is unavailable"
-            action={{ label: 'Try again', onPress: search.refetch }}
-          />
-        ) : null}
         {search.data ? (
           <SearchResults now={new Date(search.dataUpdatedAt).toISOString()} results={search.data} />
         ) : null}
@@ -78,78 +90,75 @@ function SearchResults({ now, results }: { now: string; results: SearchResponse 
   const uiStyles = useUiStyles()
   if (results.hits.length === 0) {
     return (
-      <MessageView
-        detail="Try a different topic, place or name."
-        title={`No results for “${results.query}”`}
-      />
+      <View style={styles.inset}>
+        <MessageView
+          detail="Try a different topic, place or name."
+          title={`No results for “${results.query}”`}
+        />
+      </View>
     )
   }
   return (
-    <View style={styles.results}>
-      <Text accessibilityLiveRegion="polite" style={uiStyles.eyebrow}>
+    <>
+      <Text accessibilityLiveRegion="polite" style={[uiStyles.eyebrow, styles.count]}>
         {plural(results.hits.length, 'result')} ·{' '}
         {results.mode === 'hybrid' ? 'semantic and keyword' : 'keyword'} search
       </Text>
       {results.hits.map((hit) => (
         <SearchResult hit={hit} key={`${hit.type}-${hit.id}`} now={now} />
       ))}
-    </View>
+    </>
   )
 }
 
 function SearchResult({ hit, now }: { hit: SearchHit; now: string }) {
-  const styles = createStyles(useTokens())
+  const t = useTokens()
   const router = useRouter()
-  const isStory = hit.type === 'story'
-  const description = isStory ? hit.summary : hit.description
-  const meta = isStory
-    ? `${plural(hit.sourceCount, 'report')} · ${shortRelative(hit.lastUpdatedAt, new Date(now))}`
-    : `${plural(hit.storyCount, 'story', 'stories')} · ${shortRelative(hit.updatedAt, new Date(now))}`
-
+  if (hit.type === 'story') {
+    const publishers = hit.publisherNames.slice(0, 3).join(' · ')
+    return (
+      <EditorialRow
+        aside={shortRelative(hit.lastUpdatedAt, new Date(now))}
+        hint="Opens this story"
+        kicker={hit.desk ? DESK_LABELS[hit.desk] : 'Story'}
+        meta={`${plural(hit.sourceCount, 'report')}${publishers ? ` · ${publishers}` : ''}`}
+        onPress={() => router.push(`/stories/${hit.slug}`)}
+        summary={hit.summary}
+        swatch={deskColors(hit.desk).fill}
+        title={hit.title}
+      />
+    )
+  }
   return (
-    <Pressable
-      accessibilityLabel={hit.title}
-      accessibilityRole="link"
-      onPress={() => router.push(isStory ? `/stories/${hit.slug}` : `/narratives/${hit.slug}`)}
-      style={({ pressed }) => [styles.result, pressed ? styles.resultPressed : null]}
-    >
-      <Text style={styles.resultType}>{isStory ? 'Story' : 'Narrative'}</Text>
-      <Text style={styles.resultTitle}>{hit.title}</Text>
-      <Text numberOfLines={3} style={styles.resultSummary}>
-        {description}
-      </Text>
-      <Text style={styles.resultMeta}>{meta}</Text>
-    </Pressable>
+    <EditorialRow
+      aside={shortRelative(hit.updatedAt, new Date(now))}
+      hint="Opens this narrative"
+      kicker="Narrative"
+      meta={plural(hit.storyCount, 'story', 'stories')}
+      onPress={() => router.push(`/narratives/${hit.slug}`)}
+      summary={hit.description}
+      swatch={t.color.borderStrong}
+      title={hit.title}
+    />
   )
 }
 
 const createStyles = (t: Tokens) =>
   StyleSheet.create({
-    heading: {
-      color: t.color.text,
-      fontFamily: t.font.black,
-      fontSize: t.type.display,
-      lineHeight: 39,
-    },
-    intro: {
-      color: t.color.textSecondary,
-      fontFamily: t.font.regular,
-      fontSize: t.type.body,
-      lineHeight: 23,
-      marginTop: t.space[2],
-    },
-    searchRow: { flexDirection: 'row', marginTop: t.space[6] },
+    content: { flexGrow: 1, paddingBottom: t.space[12] },
+    inset: { marginHorizontal: t.space[4] },
+    searchRow: { flexDirection: 'row', marginTop: t.space[3] },
     input: { flex: 1 },
     submit: {
       alignItems: 'center',
-      backgroundColor: t.color.band,
+      backgroundColor: t.color.text,
       justifyContent: 'center',
       minWidth: 88,
       paddingHorizontal: t.space[3],
     },
     submitDisabled: { opacity: 0.45 },
     submitPressed: { opacity: 0.72 },
-    submitText: { color: t.color.bandText, fontFamily: t.font.bold, fontSize: t.type.body },
+    submitText: { color: t.color.canvas, fontFamily: t.font.bold, fontSize: t.type.body },
     help: {
       color: t.color.textMuted,
       fontFamily: t.font.regular,
@@ -157,27 +166,5 @@ const createStyles = (t: Tokens) =>
       lineHeight: 23,
       marginTop: t.space[4],
     },
-    results: { gap: t.space[3], marginTop: t.space[6] },
-    result: {
-      borderBottomColor: t.color.border,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      gap: t.space[2],
-      paddingVertical: t.space[4],
-    },
-    resultPressed: { opacity: 0.7 },
-    resultType: {
-      color: t.color.accentText,
-      fontFamily: t.font.bold,
-      fontSize: t.type.meta,
-      letterSpacing: 0.7,
-      textTransform: 'uppercase',
-    },
-    resultTitle: { color: t.color.text, fontFamily: t.font.black, fontSize: 23, lineHeight: 24 },
-    resultSummary: {
-      color: t.color.textSecondary,
-      fontFamily: t.font.regular,
-      fontSize: t.type.body,
-      lineHeight: 23,
-    },
-    resultMeta: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.meta },
+    count: { marginHorizontal: t.space[4], marginTop: t.space[5] },
   })

@@ -55,11 +55,11 @@ const createStyles = (t: Tokens) =>
       minHeight: t.size.tap,
       paddingHorizontal: t.space[4],
     },
-    follow: { backgroundColor: t.color.band },
+    follow: { backgroundColor: t.color.text },
     following: { backgroundColor: t.color.surface, borderColor: t.color.rule, borderWidth: 1 },
     disabled: { opacity: 0.45 },
     pressed: { opacity: 0.72 },
     text: { fontFamily: t.font.bold, fontSize: t.type.body },
-    followText: { color: t.color.bandText },
+    followText: { color: t.color.canvas },
     followingText: { color: t.color.text },
   })

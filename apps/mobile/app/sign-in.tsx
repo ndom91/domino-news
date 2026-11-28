@@ -314,9 +314,10 @@ const createStyles = (t: Tokens) =>
     form: { gap: t.space[5], padding: t.space[6] },
     heading: {
       color: t.color.text,
-      fontFamily: t.font.black,
-      fontSize: t.type.display,
-      lineHeight: 39,
+      fontFamily: t.font.condensed,
+      fontSize: 44,
+      lineHeight: 44,
+      letterSpacing: -0.8,
     },
     intro: {
       color: t.color.textSecondary,

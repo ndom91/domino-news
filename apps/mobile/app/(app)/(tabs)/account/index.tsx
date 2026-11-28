@@ -217,9 +217,10 @@ const createStyles = (t: Tokens) =>
     },
     heading: {
       color: t.color.bandText,
-      fontFamily: t.font.black,
-      fontSize: 42,
-      letterSpacing: -1.5,
+      fontFamily: t.font.condensed,
+      fontSize: 48,
+      lineHeight: 48,
+      letterSpacing: -0.8,
     },
     name: { color: t.color.bandMuted, fontFamily: t.font.semibold, fontSize: t.type.bodyLarge },
     version: {

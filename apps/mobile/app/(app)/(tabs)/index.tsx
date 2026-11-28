@@ -1,9 +1,10 @@
-import { plural, shortRelative, stripCitations } from '@dn/domain'
-import { DESK_LABELS, type StoryLead, type StoryListItem } from '@dn/schemas'
+import { plural } from '@dn/domain'
+import { DESK_LABELS, type StoryLead } from '@dn/schemas'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { SourceTrace } from '../../../components/story-detail/source-trace'
+import { StoryRow, tidy } from '../../../components/story-row'
 import {
   deskColors,
   LoadMoreFooter,
@@ -13,8 +14,6 @@ import {
 } from '../../../components/ui'
 import { queries } from '../../../lib/api'
 import { type Tokens, useTokens } from '../../../lib/theme'
-
-const tidy = (text: string) => stripCitations(text).replace(/\s+([.,;:])/g, '$1')
 
 export default function LatestScreen() {
   const t = useTokens()
@@ -76,7 +75,9 @@ export default function LatestScreen() {
                       tintColor={lead ? deskColors(lead.desk).ink : t.color.accentText}
                     />
                   }
-                  renderItem={({ item }) => <LatestRow now={frontPage.editionAt} story={item} />}
+                  renderItem={({ item }) => (
+                    <StoryRow now={frontPage.editionAt} story={item} style={styles.row} />
+                  )}
                 />
               </Screen>
             )
@@ -137,44 +138,6 @@ function LeadStory({ story, stories, now }: { story: StoryLead; stories: number;
   )
 }
 
-/** One editorial row: desk kicker, condensed headline, summary and who reported it. */
-function LatestRow({ story, now }: { story: StoryListItem; now: string }) {
-  const styles = createStyles(useTokens())
-  const router = useRouter()
-  const { fill } = deskColors(story.desk)
-  const publishers = story.publishers
-    .slice(0, 3)
-    .map((publisher) => publisher.name)
-    .join(' · ')
-  return (
-    <Pressable
-      accessibilityHint="Opens this story"
-      accessibilityLabel={story.title}
-      accessibilityRole="link"
-      onPress={() => router.push(`/stories/${story.slug}`)}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-    >
-      <View style={styles.kicker}>
-        <View aria-hidden style={[styles.swatch, { backgroundColor: fill }]} />
-        <Text numberOfLines={1} style={[styles.tag, styles.kickerText]}>
-          {story.desk ? DESK_LABELS[story.desk] : 'Story'}
-        </Text>
-        <Text style={styles.time}>{shortRelative(story.lastUpdatedAt, new Date(now))}</Text>
-      </View>
-      <Text style={styles.title}>{story.title}</Text>
-      {story.summary ? (
-        <Text numberOfLines={3} style={styles.summary}>
-          {tidy(story.summary)}
-        </Text>
-      ) : null}
-      <Text numberOfLines={1} style={styles.meta}>
-        <Text style={styles.metaStrong}>{plural(story.sourceCount, 'report')}</Text>
-        {publishers ? ` · ${publishers}` : ''}
-      </Text>
-    </Pressable>
-  )
-}
-
 const SHEET_OVERLAP = 20
 
 const createStyles = (t: Tokens) =>
@@ -231,31 +194,6 @@ const createStyles = (t: Tokens) =>
       marginHorizontal: t.space[2],
       marginTop: -SHEET_OVERLAP,
     },
-    row: {
-      // Margin, not padding, so the divider spans the same width as the heading's rule.
-      marginHorizontal: t.space[2] + t.space[4],
-      paddingVertical: t.space[5],
-      gap: t.space[2],
-      borderBottomColor: t.color.border,
-      borderBottomWidth: 1,
-    },
-    kicker: { flexDirection: 'row', alignItems: 'center', gap: t.space[2] },
-    swatch: { width: 10, height: 10 },
-    kickerText: { color: t.color.text, flex: 1, letterSpacing: 0.6 },
-    time: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.meta },
-    title: {
-      color: t.color.text,
-      fontFamily: t.font.condensed,
-      fontSize: 28,
-      lineHeight: 29,
-      letterSpacing: -0.4,
-    },
-    summary: {
-      color: t.color.textSecondary,
-      fontFamily: t.font.regular,
-      fontSize: t.type.body,
-      lineHeight: 23,
-    },
-    meta: { color: t.color.textMuted, fontFamily: t.font.medium, fontSize: t.type.meta },
-    metaStrong: { color: t.color.text, fontFamily: t.font.semibold },
+    // Inset to the sheet's edge, so the dividers span the same width as the sheet.
+    row: { marginHorizontal: t.space[2] + t.space[4] },
   })

@@ -84,14 +84,14 @@ export default function SignedInLayout() {
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-        <Stack.Screen name="briefing" options={{ headerTitle: 'Briefing' }} />
+        <Stack.Screen name="briefing" options={{ headerTitle: '' }} />
         <Stack.Screen
           name="stories/[slug]"
           options={{ headerBackTitle: 'Back', headerTitle: 'Story' }}
         />
         <Stack.Screen
           name="narratives/index"
-          options={{ headerBackTitle: 'Back', headerTitle: 'Narratives' }}
+          options={{ headerBackTitle: 'Back', headerTitle: '' }}
         />
         <Stack.Screen
           name="narratives/[slug]"
@@ -99,7 +99,7 @@ export default function SignedInLayout() {
         />
         <Stack.Screen
           name="publishers/index"
-          options={{ headerBackTitle: 'Back', headerTitle: 'Publishers' }}
+          options={{ headerBackTitle: 'Back', headerTitle: '' }}
         />
         <Stack.Screen
           name="publishers/[slug]"

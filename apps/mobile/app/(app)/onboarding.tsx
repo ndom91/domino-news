@@ -192,7 +192,13 @@ const createStyles = (t: Tokens) =>
       letterSpacing: 1,
       textTransform: 'uppercase',
     },
-    title: { color: t.color.bandText, fontFamily: t.font.black, fontSize: 36, letterSpacing: -1.2 },
+    title: {
+      color: t.color.bandText,
+      fontFamily: t.font.condensed,
+      fontSize: 44,
+      lineHeight: 44,
+      letterSpacing: -0.8,
+    },
     intro: {
       color: t.color.bandText,
       fontFamily: t.font.regular,

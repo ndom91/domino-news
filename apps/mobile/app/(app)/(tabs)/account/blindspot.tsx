@@ -10,13 +10,14 @@ import type { Insights } from '@dn/schemas'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { StoryCard } from '../../../../components/story-card'
-import { Button, QueryScreen, Screen, useUiStyles } from '../../../../components/ui'
+import { FeedCallout, FeedSectionHeading } from '../../../../components/feed-blocks'
+import { PageHeader } from '../../../../components/page-header'
+import { StoryRow } from '../../../../components/story-row'
+import { Button, QueryScreen, Screen } from '../../../../components/ui'
 import { api, queries } from '../../../../lib/api'
 import { type Tokens, useTokens } from '../../../../lib/theme'
 
 export default function BlindspotScreen() {
-  const uiStyles = useUiStyles()
   const styles = createStyles(useTokens())
   const router = useRouter()
   const queryClient = useQueryClient()
@@ -29,24 +30,17 @@ export default function BlindspotScreen() {
         const now = new Date(insights.dataUpdatedAt).toISOString()
         return (
           <Screen>
-            <ScrollView contentContainerStyle={uiStyles.content}>
-              <View style={styles.hero}>
-                <Text style={uiStyles.eyebrow}>Your reading, in context</Text>
-                <Text style={styles.heading}>Blindspot</Text>
-                {data.enabled ? (
-                  <Text style={styles.heroDetail}>{plural(data.readCount, 'story read')}</Text>
-                ) : (
-                  <Text style={styles.heroDetail}>Reading history is off</Text>
-                )}
-              </View>
+            <ScrollView contentContainerStyle={styles.content}>
+              <PageHeader
+                dek={data.enabled ? plural(data.readCount, 'story read') : 'Reading history is off'}
+                title="Blindspot"
+              />
 
               {!data.enabled ? (
-                <View style={styles.section}>
-                  <Text style={styles.sectionTitle}>See what you miss</Text>
-                  <Text style={styles.description}>
-                    Blindspot uses only the stories you open to show new developments in narratives
-                    you read and regions or desks you rarely read. It never guesses your politics.
-                  </Text>
+                <FeedCallout
+                  detail="Blindspot uses only the stories you open to show new developments in narratives you read and regions or desks you rarely read. It never guesses your politics."
+                  title="See what you miss"
+                >
                   <Text style={styles.note}>Stories you open are kept for 30 days.</Text>
                   <Button
                     disabled={enableHistory.isPending}
@@ -59,7 +53,7 @@ export default function BlindspotScreen() {
                       Couldn’t turn on reading history. Try again.
                     </Text>
                   ) : null}
-                </View>
+                </FeedCallout>
               ) : (
                 <ReadingInsights
                   data={data}
@@ -86,54 +80,50 @@ function ReadingInsights({
   now: string
   onManageHistory: () => void
 }) {
-  const uiStyles = useUiStyles()
   const styles = createStyles(useTokens())
   const hasInsights = data.missedDevelopments.length > 0 || data.gaps.length > 0
 
   return (
     <>
       {!hasInsights ? (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Nothing to show yet</Text>
-          <Text style={styles.description}>
-            Open a few stories, and this page will show new developments in the narratives you read
-            and the regions or desks you rarely read.
-          </Text>
-        </View>
+        <FeedCallout
+          detail="Open a few stories, and this page will show new developments in the narratives you read and the regions or desks you rarely read."
+          title="Nothing to show yet"
+        />
       ) : null}
 
       {data.missedDevelopments.length > 0 ? (
-        <View style={styles.section}>
-          <Text style={uiStyles.label}>Since you last read</Text>
+        <>
+          <FeedSectionHeading>Since you last read</FeedSectionHeading>
           {data.missedDevelopments.map(({ narrative, stories }) => (
-            <View key={narrative.id} style={styles.narrative}>
-              <Text style={styles.narrativeTitle}>{narrative.title}</Text>
-              <Text style={styles.caption}>
-                {plural(stories.length, 'new development')} since you last read this narrative
-              </Text>
+            <View key={narrative.id}>
+              <View style={styles.narrative}>
+                <Text style={styles.narrativeTitle}>{narrative.title}</Text>
+                <Text style={styles.caption}>
+                  {plural(stories.length, 'new development')} since you last read this narrative
+                </Text>
+              </View>
               {stories.map((story) => (
-                <StoryCard key={story.id} now={now} story={story} />
+                <StoryRow key={story.id} now={now} story={story} />
               ))}
             </View>
           ))}
-        </View>
+        </>
       ) : null}
 
       {data.gaps.length > 0 ? (
-        <View style={styles.section}>
-          <Text style={uiStyles.label}>You rarely read</Text>
-          <View style={styles.gaps}>
-            {data.gaps.map((gap) => (
-              <View key={`${gap.kind}-${gap.key}`} style={styles.gap}>
-                <Text style={styles.gapTitle}>{readingGapLabel(gap)}</Text>
-                <Text style={styles.caption}>
-                  {plural(gap.storiesThisWeek, 'story', 'stories')} this week ·{' '}
-                  {gap.yourReads === 0 ? 'none read by you' : `${gap.yourReads} read by you`}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </View>
+        <>
+          <FeedSectionHeading>You rarely read</FeedSectionHeading>
+          {data.gaps.map((gap) => (
+            <View key={`${gap.kind}-${gap.key}`} style={styles.gap}>
+              <Text style={styles.gapTitle}>{readingGapLabel(gap)}</Text>
+              <Text style={styles.caption}>
+                {plural(gap.storiesThisWeek, 'story', 'stories')} this week ·{' '}
+                {gap.yourReads === 0 ? 'none read by you' : `${gap.yourReads} read by you`}
+              </Text>
+            </View>
+          ))}
+        </>
       ) : null}
 
       <View style={styles.historyNote}>
@@ -147,65 +137,52 @@ function ReadingInsights({
 }
 
 function OneSidedCoverage({ data, now }: { data: Insights['oneSided']; now: string }) {
-  const uiStyles = useUiStyles()
   const styles = createStyles(useTokens())
   const country = data.country ? countryName(data.country) : null
 
   return (
-    <View style={styles.section}>
-      <Text style={uiStyles.label}>
+    <>
+      <FeedSectionHeading>
         {country ? `Covered mostly by one side in ${country}` : 'Covered mostly by one side'}
-      </Text>
-      <Text style={styles.description}>
-        Stories from this week where at least {ONE_SIDED_MIN_RATED} rated publishers cover them and{' '}
-        {Math.round(ONE_SIDED_SHARE * 100)}% or more lean the same way. Lean is relative to that
-        country’s media.
-      </Text>
-      {data.stories.length === 0 ? (
-        <Text style={styles.note}>
-          {country
-            ? `No one-sided stories in ${country} this week.`
-            : 'No stories this week have enough rated publishers yet.'}
+      </FeedSectionHeading>
+      <View style={styles.intro}>
+        <Text style={styles.description}>
+          Stories from this week where at least {ONE_SIDED_MIN_RATED} rated publishers cover them
+          and {Math.round(ONE_SIDED_SHARE * 100)}% or more lean the same way. Lean is relative to
+          that country’s media.
         </Text>
-      ) : (
-        data.stories.map(({ story, lean }) => {
-          const rated = lean.publishers.filter((publisher) => publisher.lean).length
-          return (
-            <View key={story.id} style={styles.oneSidedStory}>
+        {data.stories.length === 0 ? (
+          <Text style={styles.note}>
+            {country
+              ? `No one-sided stories in ${country} this week.`
+              : 'No stories this week have enough rated publishers yet.'}
+          </Text>
+        ) : null}
+      </View>
+      {data.stories.map(({ story, lean }) => {
+        const rated = lean.publishers.filter((publisher) => publisher.lean).length
+        return (
+          <StoryRow
+            footer={
               <Text style={styles.oneSidedCaption}>
                 {lean.oneSided ? `Mostly ${lean.oneSided}-leaning` : 'Mixed coverage'} · {rated} of{' '}
                 {plural(lean.publishers.length, 'publisher')} rated
               </Text>
-              <StoryCard now={now} story={story} />
-            </View>
-          )
-        })
-      )}
-    </View>
+            }
+            key={story.id}
+            now={now}
+            story={story}
+          />
+        )
+      })}
+    </>
   )
 }
 
 const createStyles = (t: Tokens) =>
   StyleSheet.create({
-    hero: {
-      backgroundColor: t.color.band,
-      gap: t.space[2],
-      margin: -t.space[4],
-      padding: t.space[5],
-    },
-    heading: {
-      color: t.color.bandText,
-      fontFamily: t.font.black,
-      fontSize: 42,
-      letterSpacing: -1.5,
-    },
-    heroDetail: {
-      color: t.color.bandMuted,
-      fontFamily: t.font.semibold,
-      fontSize: t.type.bodyLarge,
-    },
-    section: { gap: t.space[4], marginTop: t.space[8] },
-    sectionTitle: { color: t.color.text, fontFamily: t.font.black, fontSize: t.type.headline },
+    content: { flexGrow: 1, paddingBottom: t.space[12] },
+    intro: { gap: t.space[3], marginHorizontal: t.space[4], marginTop: t.space[3] },
     description: {
       color: t.color.textSecondary,
       fontFamily: t.font.regular,
@@ -224,24 +201,28 @@ const createStyles = (t: Tokens) =>
       fontSize: t.type.body,
       lineHeight: 22,
     },
-    narrative: { gap: t.space[3] },
-    narrativeTitle: { color: t.color.text, fontFamily: t.font.black, fontSize: t.type.headline },
+    narrative: { gap: t.space[1], marginHorizontal: t.space[4], marginTop: t.space[5] },
+    narrativeTitle: {
+      color: t.color.text,
+      fontFamily: t.font.condensed,
+      fontSize: 24,
+      lineHeight: 26,
+    },
     caption: {
       color: t.color.textMuted,
       fontFamily: t.font.medium,
       fontSize: t.type.meta,
       lineHeight: 18,
     },
-    gaps: { gap: t.space[4] },
     gap: {
-      borderTopColor: t.color.rule,
-      borderTopWidth: 2,
+      borderBottomColor: t.color.border,
+      borderBottomWidth: 1,
       gap: t.space[1],
-      paddingTop: t.space[3],
+      marginHorizontal: t.space[4],
+      paddingVertical: t.space[4],
     },
-    gapTitle: { color: t.color.text, fontFamily: t.font.black, fontSize: t.type.bodyLarge },
-    historyNote: { gap: t.space[3], marginTop: t.space[8] },
-    oneSidedStory: { gap: t.space[2] },
+    gapTitle: { color: t.color.text, fontFamily: t.font.condensed, fontSize: 22, lineHeight: 24 },
+    historyNote: { gap: t.space[3], marginHorizontal: t.space[4], marginTop: t.space[8] },
     oneSidedCaption: {
       color: t.color.textMuted,
       fontFamily: t.font.bold,

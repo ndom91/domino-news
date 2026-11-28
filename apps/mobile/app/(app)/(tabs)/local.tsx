@@ -3,22 +3,16 @@ import Feather from '@expo/vector-icons/Feather'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
-import { StoryCard } from '../../../components/story-card'
-import {
-  Button,
-  LoadMoreFooter,
-  MessageView,
-  QueryScreen,
-  Screen,
-  useUiStyles,
-} from '../../../components/ui'
+import { FeedSectionHeading } from '../../../components/feed-blocks'
+import { PageHeader } from '../../../components/page-header'
+import { StoryRow } from '../../../components/story-row'
+import { Button, LoadMoreFooter, MessageView, QueryScreen, Screen } from '../../../components/ui'
 import { queries } from '../../../lib/api'
 import { type Tokens, useTokens } from '../../../lib/theme'
 
 export default function LocalScreen() {
   const t = useTokens()
   const styles = createStyles(t)
-  const uiStyles = useUiStyles()
   const router = useRouter()
   const feed = useInfiniteQuery(queries.local())
   return (
@@ -30,15 +24,13 @@ export default function LocalScreen() {
         return (
           <Screen>
             <FlatList
-              contentContainerStyle={uiStyles.content}
+              contentContainerStyle={styles.content}
               data={items}
               keyExtractor={(item) => item.story.id}
               ListHeaderComponent={
-                <View style={styles.header}>
-                  <Text style={uiStyles.eyebrow}>News near you</Text>
-                  <View style={styles.titleRow}>
-                    <Text style={styles.heading}>Local</Text>
-                    {first?.source === 'saved' ? (
+                <PageHeader
+                  action={
+                    first?.source === 'saved' ? (
                       <Pressable
                         accessibilityLabel="Edit your location"
                         accessibilityHint="Opens Account settings"
@@ -48,9 +40,11 @@ export default function LocalScreen() {
                       >
                         <Feather name="settings" size={20} color={t.color.textSecondary} />
                       </Pressable>
-                    ) : null}
-                  </View>
-                  <Text style={styles.text}>Stories from your city, local area and country.</Text>
+                    ) : null
+                  }
+                  dek="Stories from your city, local area and country."
+                  title="Local"
+                >
                   {first?.source === 'request' && first.locality ? (
                     <Text style={styles.text}>
                       Showing {countryName(first.locality.country)} from your current connection.
@@ -65,19 +59,25 @@ export default function LocalScreen() {
                   {feed.isRefetchError ? (
                     <Text style={styles.text}>Couldn’t refresh. Showing saved results.</Text>
                   ) : null}
-                </View>
+                </PageHeader>
               }
               ListEmptyComponent={
-                <MessageView
-                  title={first?.locality ? 'No local stories yet' : 'Set your location'}
-                  detail={
-                    first?.locality
-                      ? 'New reporting will appear here when its location matches.'
-                      : 'Choose a country in Account to see local stories.'
-                  }
-                />
+                <View style={styles.inset}>
+                  <MessageView
+                    title={first?.locality ? 'No local stories yet' : 'Set your location'}
+                    detail={
+                      first?.locality
+                        ? 'New reporting will appear here when its location matches.'
+                        : 'Choose a country in Account to see local stories.'
+                    }
+                  />
+                </View>
               }
-              ListFooterComponent={<LoadMoreFooter label="Show more local stories" query={feed} />}
+              ListFooterComponent={
+                <View style={styles.inset}>
+                  <LoadMoreFooter label="Show more local stories" query={feed} />
+                </View>
+              }
               refreshControl={
                 <RefreshControl
                   refreshing={feed.isRefetching}
@@ -85,14 +85,14 @@ export default function LocalScreen() {
                 />
               }
               renderItem={({ item, index }) => (
-                <View style={styles.item}>
+                <>
                   {first?.locality && (index === 0 || items[index - 1]?.scope !== item.scope) ? (
-                    <Text style={uiStyles.label}>
+                    <FeedSectionHeading>
                       {localScopeTitle(item.scope, first.locality)}
-                    </Text>
+                    </FeedSectionHeading>
                   ) : null}
-                  <StoryCard story={item.story} now={now} />
-                </View>
+                  <StoryRow story={item.story} now={now} />
+                </>
               )}
             />
           </Screen>
@@ -104,8 +104,8 @@ export default function LocalScreen() {
 
 const createStyles = (t: Tokens) =>
   StyleSheet.create({
-    header: { gap: t.space[3], marginBottom: t.space[5] },
-    titleRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
+    content: { flexGrow: 1, paddingBottom: t.space[12] },
+    inset: { paddingHorizontal: t.space[4] },
     settings: {
       alignItems: 'center',
       justifyContent: 'center',
@@ -113,12 +113,10 @@ const createStyles = (t: Tokens) =>
       minWidth: t.size.tap,
     },
     pressed: { opacity: 0.7 },
-    heading: { color: t.color.text, fontFamily: t.font.black, fontSize: t.type.display },
     text: {
       color: t.color.textSecondary,
       fontFamily: t.font.regular,
       fontSize: t.type.body,
       lineHeight: 22,
     },
-    item: { gap: t.space[3], marginBottom: t.space[5] },
   })

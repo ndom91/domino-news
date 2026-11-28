@@ -3,7 +3,7 @@ import { STORY_UPDATE_LABELS, type StoryUpdateEvent } from '@dn/schemas'
 import Feather from '@expo/vector-icons/Feather'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { PublisherLogo } from '../publisher-logo'
 import { openExternalLink } from './open-external-link'
 import { type StoryTokens, useStoryTheme } from './story-theme'
@@ -29,10 +29,12 @@ export function StoryUpdates({
   items,
   now,
   title = 'What changed',
+  style,
 }: {
   items: StoryUpdateEvent[]
   now?: string
   title?: string
+  style?: StyleProp<ViewStyle>
 }) {
   const t = useStoryTheme()
   const styles = createStyles(t)
@@ -45,7 +47,7 @@ export function StoryUpdates({
     new Set(visible.map((item) => new Date(item.createdAt).getUTCFullYear())).size > 1
   const dayGroups = groupUpdatesByUtcDay(visible)
   return (
-    <View style={styles.section}>
+    <View style={[styles.section, style]}>
       <View style={styles.sectionHeader}>
         <Text accessibilityRole="header" style={styles.heading}>
           {title}
