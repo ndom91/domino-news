@@ -85,6 +85,7 @@ const STATUS: Record<ApiErrorCode, number> = {
   forbidden: 403,
   not_found: 404,
   conflict: 409,
+  rate_limited: 429,
   unavailable: 503,
   internal: 500,
 }
@@ -97,6 +98,29 @@ class HttpError extends Error {
   ) {
     super(message)
   }
+}
+
+// Each audio briefing is a GPU generation plus a speech call, and sign-up is public.
+// shortcut: in-memory, so limits are per web process; move to Postgres if web scales out.
+const AUDIO_BRIEFINGS_PER_HOUR = 10
+const HOUR_MS = 60 * 60 * 1000
+const audioBriefingsActive = new Set<string>()
+const audioBriefingStarts = new Map<string, number[]>()
+
+function claimAudioBriefing(userId: string) {
+  if (audioBriefingsActive.has(userId))
+    throw new HttpError('rate_limited', 'Your briefing is already being prepared.')
+  const now = Date.now()
+  const recent = (audioBriefingStarts.get(userId) ?? []).filter((t) => now - t < HOUR_MS)
+  if (recent.length >= AUDIO_BRIEFINGS_PER_HOUR)
+    throw new HttpError(
+      'rate_limited',
+      'You’ve prepared a lot of briefings this hour. Please try again later.',
+    )
+  recent.push(now)
+  audioBriefingStarts.set(userId, recent)
+  audioBriefingsActive.add(userId)
+  return () => audioBriefingsActive.delete(userId)
 }
 
 const json = (body: unknown, status = 200) =>
@@ -447,8 +471,13 @@ const routes: Route[] = [
         stories: selected,
       }
     }
+    const release = claimAudioBriefing(userId)
     if (!request.headers.get('accept')?.includes('application/x-ndjson')) {
-      return json(await generate(request.signal, () => {}))
+      try {
+        return json(await generate(request.signal, () => {}))
+      } finally {
+        release()
+      }
     }
     const abort = new AbortController()
     const signal = AbortSignal.any([request.signal, abort.signal])
@@ -473,6 +502,7 @@ const routes: Route[] = [
                     : 'Could not prepare your briefing. Please try again.',
               })
           } finally {
+            release()
             if (!signal.aborted) controller.close()
           }
         })()

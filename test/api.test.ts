@@ -1094,6 +1094,9 @@ describe('Briefing', () => {
         text += decoder.decode(part.value, { stream: true })
       }
       expect(fetcher).not.toHaveBeenCalled()
+      const concurrent = await post('/api/v1/briefing/audio-prototype', { timeZone: 'UTC' })
+      expect(concurrent.status).toBe(429)
+      expect(apiErrorSchema.parse(await concurrent.json()).error.code).toBe('rate_limited')
       finishWriting('A spoken script.')
       while (true) {
         const part = await reader?.read()
