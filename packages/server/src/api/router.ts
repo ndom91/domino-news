@@ -211,6 +211,16 @@ const routes: Route[] = [
     },
     { public: true },
   ),
+  // Public liveness probe for Compose and the proxy: the app is up and Postgres answers.
+  route(
+    'GET',
+    '/api/v1/health',
+    async ({ ctx }) => {
+      await ctx.pool.query('select 1')
+      return json({ ok: true })
+    },
+    { public: true },
+  ),
   // Public: what a signed-out visitor or a link-preview crawler sees (see previews.ts).
   route(
     'GET',

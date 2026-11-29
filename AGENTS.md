@@ -201,7 +201,7 @@ scripts/deploy.sh update     # git pull, rebuild, migrate, restart, re-seed publ
 - New model-written fields (desk, regions, topics) are only set when a Story is summarised. Existing Stories stay without them until re-summarised or a full reset.
 - After `fixtures/assessments.json` changes, run `scripts/deploy.sh cli assessments:import`, then `scripts/deploy.sh cli assessments:publish --username <admin>` (try `--dry-run` first). Assessments are append-only, so each changed entry becomes a new version.
 - After adding publishers, run `scripts/deploy.sh cli assessments:import` once so they get ownership and reliability evidence. It is not scheduled: evidence changes rarely, and only reviewed assessments are shown.
-- The local build requires BuildKit and downloads the `docker/dockerfile:1.14` frontend on its first build. Web, worker, indexer and migrations share one image; migrations must succeed before app services start. Compose waits up to 120 seconds for services to be running or healthy, but app services have no health checks, so this does not guarantee readiness.
+- The local build requires BuildKit and downloads the `docker/dockerfile:1.14` frontend on its first build. Web, worker, indexer and migrations share one image; migrations must succeed before app services start. Compose waits up to 120 seconds for services to be running or healthy. `web` has a health check (`GET /api/v1/health`, which also pings Postgres); `worker` and `indexer` have none, so for them "running" does not mean ready.
 - If startup fails, the script restores the previous local image tag (or removes the new tag if there was none), but containers may already have changed and migrations are not rolled back. Inspect the stack and database before retrying. If seeding fails after startup, the new image remains active; retry with `scripts/deploy.sh cli seed`.
 - GitHub Actions publishes multi-architecture GHCR images for commits on `main`. For `update-image`, make the package public or authenticate with `docker login ghcr.io` using a token with `read:packages`; forks can set `DOMINO_IMAGE_REPOSITORY=ghcr.io/<owner>/<repository>` (lowercase). Use `image-up` for the current checkout without pulling git. If publication or pulling fails, running containers are unchanged. Images contain the committed tree, and publication is independent of CI checks.
 
@@ -321,7 +321,7 @@ Follow these for any UI work in `apps/web` and `packages/ui`. They come from the
 
 ## API
 
-All routes except the logo route require a session: the cookie from the web app, or `Authorization: Bearer <token>` from `POST /api/auth/sign-in/username` (response header `set-auth-token`). Passkeys are managed through better-auth's own `/api/auth/passkey/*` endpoints (web: `/account`).
+All routes except the logo and health routes require a session: the cookie from the web app, or `Authorization: Bearer <token>` from `POST /api/auth/sign-in/username` (response header `set-auth-token`). Passkeys are managed through better-auth's own `/api/auth/passkey/*` endpoints (web: `/account`).
 
 ```text
 GET  /api/v1/front?region=                # lead (prefers the reader's regions), stats, developing narratives
@@ -335,6 +335,7 @@ GET  /api/v1/search?q=&type=&since=&publisher=&region=
 GET  /api/v1/publishers                  # publisher stats
 GET  /api/v1/publishers/:slug            # stats, source-use policy, coverage profile, assessment, co-coverage
 GET  /api/v1/logos/:slug.webp         # public (no session): publisher logo, 404 when none
+GET  /api/v1/health                   # public (no session): 200 when the app and Postgres answer
 GET  /api/v1/publishers/:slug/evidence   # admin: imported, unreviewed evidence
 POST /api/v1/publishers/:slug/assessment # admin: publish a reviewed assessment (new version)
 GET  /api/v1/ops/status                  # admin only

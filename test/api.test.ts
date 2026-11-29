@@ -141,6 +141,12 @@ describe('/api/v1 contracts', () => {
     }
   })
 
+  it('answers the health probe without a session', async () => {
+    const res = await call('/api/v1/health', {}, false)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ ok: true })
+  })
+
   it('serves logos without a session, cached publicly', async () => {
     // An unknown slug is a lasting miss. Tests run without a logo.dev key, which is a passing
     // one: it must not be cached, or adding the key later would change nothing for a day.
