@@ -438,22 +438,16 @@ test('story share menu copies, emails and opens system sharing', async ({ page }
   })
   await signIn(page)
   await page.locator('main article h3 a').first().click()
-  const share = page.getByRole('button', { name: 'Share' })
-  await expect(
-    page.locator('section[aria-labelledby="lead-heading"]').getByRole('button', { name: 'Share' }),
-  ).toBeVisible()
-  const badge = page.locator('section[aria-labelledby="lead-heading"] .bg-key-text').first()
-  await expect(badge).toBeVisible()
-  const badgeColors = await badge.evaluate((el) => ({
+  const hero = page.locator('[data-story-hero]')
+  const share = hero.getByRole('button', { name: 'Share' })
+  await expect(share).toBeVisible()
+  // The Share button inverts the desk colours of the bar it sits on.
+  const colors = (el: Element) => ({
     background: getComputedStyle(el).backgroundColor,
     color: getComputedStyle(el).color,
-  }))
-  expect(
-    await share.evaluate((el) => ({
-      background: getComputedStyle(el).backgroundColor,
-      color: getComputedStyle(el).color,
-    })),
-  ).toEqual(badgeColors)
+  })
+  const bar = await hero.locator('.key-fill').first().evaluate(colors)
+  expect(await share.evaluate(colors)).toEqual({ background: bar.color, color: bar.background })
   await share.click()
   const email = page.getByRole('menuitem', { name: 'Email' })
   await expect(email).toHaveAttribute('href', /mailto:.*subject=.*body=/)
@@ -508,7 +502,7 @@ test('feed → story → narrative → search', async ({ page }) => {
   // The longer summary below the lead: at least two paragraphs.
   await expect(page.locator('[data-summary-detail] p').nth(1)).toBeVisible()
   // Context popovers: open the first one found among the first few stories.
-  const term = page.locator('#lead-heading ~ p [role="button"][data-context-term]')
+  const term = page.locator('[data-summary-lead] [role="button"][data-context-term]')
   for (let i = 0; i < 6 && (await term.count()) === 0; i++) {
     await page.goto('/')
     await page
