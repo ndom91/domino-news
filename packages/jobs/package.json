@@ -15,11 +15,11 @@
     "@dn/inference": "workspace:*",
     "@dn/schemas": "workspace:*",
     "@dn/server": "workspace:*",
-    "drizzle-orm": "0.45.3",
-    "fast-xml-parser": "5.11.2",
+    "drizzle-orm": "0.45.4",
+    "fast-xml-parser": "5.12.1",
     "pg": "8.23.1",
-    "pg-boss": "12.36.0",
-    "zod": "4.6.5"
+    "pg-boss": "12.39.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/pg": "8.23.1"

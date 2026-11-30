@@ -225,11 +225,11 @@ Nightly cron (adjust the path):
 
 ### Known issues
 
-- **"pg-boss database requires migrations" on the Pipeline page.** The pg-boss schema in the database is newer than the pg-boss package (a newer pg-boss ran against it once). The worker still starts (it runs with `migrate: true`), but the web server checks for an exact match. Set the version back to what the package expects (`schema` in `node_modules/pg-boss/package.json`, currently 44):
+- **"pg-boss database requires migrations" on the Pipeline page.** The pg-boss schema in the database is newer than the pg-boss package (a newer pg-boss ran against it once). The worker still starts (it runs with `migrate: true`), but the web server checks for an exact match. Set the version back to what the package expects (`schema` in `node_modules/pg-boss/package.json`, currently 47):
 
   ```bash
   docker compose --env-file .env -f infra/compose/compose.yaml exec -T postgres \
-    psql -U dn -d dn -c "update pgboss.version set version = 44;"
+    psql -U dn -d dn -c "update pgboss.version set version = 47;"
   ```
 
 - **Tests and the clock.** Fixture articles carry fixed dates. Assertions about "the last 24 hours" or the For You 72-hour window must move data to `now()` first, or they break as the fixtures age.
