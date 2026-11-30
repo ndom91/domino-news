@@ -22,7 +22,9 @@ import { truncateAll } from './harness.ts'
 const bundleId = 'dev.ndo.dominonews'
 const pem = (key: KeyObject) => key.export({ format: 'pem', type: 'pkcs8' }).toString()
 const appleKey = generateKeyPairSync('ec', { namedCurve: 'P-256' })
-const identityKey = generateKeyPairSync('ec', { namedCurve: 'P-256' })
+// Apple signs identity tokens with RS256 (better-auth accepts nothing else) and expects ES256
+// client secrets.
+const identityKey = generateKeyPairSync('rsa', { modulusLength: 2048 })
 const env = {
   ...process.env,
   APPLE_TEAM_ID: 'TEAM123456',
@@ -33,8 +35,8 @@ const env = {
 
 const b64 = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
 function jwt(payload: object, key = identityKey.privateKey) {
-  const input = `${b64({ alg: 'ES256', kid: 'test-kid' })}.${b64(payload)}`
-  const signature = sign('sha256', Buffer.from(input), { key, dsaEncoding: 'ieee-p1363' })
+  const input = `${b64({ alg: 'RS256', kid: 'test-kid' })}.${b64(payload)}`
+  const signature = sign('sha256', Buffer.from(input), key)
   return `${input}.${signature.toString('base64url')}`
 }
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex')
@@ -112,7 +114,7 @@ beforeEach(() => {
   const jwk = {
     ...createPublicKey(identityKey.privateKey).export({ format: 'jwk' }),
     kid: 'test-kid',
-    alg: 'ES256',
+    alg: 'RS256',
   }
   vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input instanceof Request ? input.url : input)
