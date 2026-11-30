@@ -8,7 +8,7 @@ It reads RSS feeds from a curated set of publishers and groups articles into **S
 
 Compare how publishers cover a story, see their assessed political lean by country, and follow a timeline of what changed. Explore a personalised feed and audio briefing, or use Blindspot to find coverage you may have missed.
 
-![Domino Wire: follow the news across publishers, understand the context, and see what you might have missed](apps/web/public/og-domino-wire.png)
+![Domino Wire: follow the news across publishers, understand the context, and see what you might have missed](apps/web/public/og-domino-wire-r1@2x.png)
 
 ## Try the mobile app
 

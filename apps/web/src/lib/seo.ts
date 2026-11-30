@@ -16,9 +16,9 @@ interface ShareImage {
 
 /** The site-wide share card. Change the URL when replacing the image to refresh shared previews. */
 export const DEFAULT_IMAGE: ShareImage = {
-  url: '/og-domino-wire.png',
-  width: 1024,
-  height: 500,
+  url: '/og-domino-wire-r1.png',
+  width: 1200,
+  height: 630,
   alt: 'Domino Wire: the story, and the story behind it',
 }
 
