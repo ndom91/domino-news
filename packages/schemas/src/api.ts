@@ -822,6 +822,14 @@ export const audioBriefingResultSchema = z.object({
   stories: z.array(z.object({ title: z.string(), slug: z.string() })),
 })
 export type AudioBriefingResult = z.infer<typeof audioBriefingResultSchema>
+// With `?chunks=1`, each paragraph's audio arrives as its own stream event, in order.
+// The final result then has no `audio`.
+export const audioBriefingChunkSchema = z.object({
+  index: z.number(),
+  audio: z.string(),
+  contentType: z.string(),
+})
+export type AudioBriefingChunk = z.infer<typeof audioBriefingChunkSchema>
 
 export const userPreferencesSchema = z.object({
   // For You picks. Empty = no preference. They rank Stories up, never hide others.

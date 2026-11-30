@@ -1135,6 +1135,69 @@ describe('Briefing', () => {
     }
   })
 
+  it('records one paragraph at a time and streams each chunk with ?chunks=1', async () => {
+    await h.ctx.pool.query(
+      `update story set last_updated_at = now() where published_at is not null`,
+    )
+    clearCache()
+    vi.stubEnv('AUDIO_PROTOTYPE_TTS_URL', 'http://speech.test')
+    const paragraph = (word: string) => `${word} `.repeat(80).trim()
+    const script = `Hi there.\n\n${paragraph('one')}\n\n${paragraph('two')}`
+    const writer = vi
+      .spyOn(h.ctx.inference.generation, 'writeAudioBriefing')
+      .mockResolvedValue(script)
+    const wav = Buffer.alloc(46)
+    wav.write('RIFF', 0)
+    wav.writeUInt32LE(38, 4)
+    wav.write('WAVEfmt ', 8)
+    wav.writeUInt32LE(16, 16)
+    wav.write('data', 36)
+    wav.writeUInt32LE(2, 40)
+    const fetcher = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => new Response(Buffer.from(wav)))
+    try {
+      const response = await call('/api/v1/briefing/audio-prototype?chunks=1', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/x-ndjson' },
+        body: JSON.stringify({ timeZone: 'UTC' }),
+      })
+      const events = (await response.text())
+        .trim()
+        .split('\n')
+        .map((line) => JSON.parse(line))
+      expect(events.map((event) => event.type)).toEqual([
+        'selected',
+        'stage',
+        'stage',
+        'audio',
+        'audio',
+        'result',
+      ])
+      // The one-line greeting joins the first story instead of being its own request.
+      const inputs = fetcher.mock.calls.map(([, init]) => JSON.parse(String(init?.body)).input)
+      expect(inputs).toEqual([`Hi there.\n\n${paragraph('one')}`, paragraph('two')])
+      expect(events.slice(3, 5).map((event) => event.index)).toEqual([0, 1])
+      expect(events[3].audio).toBe(wav.toString('base64'))
+      expect(events[5]).not.toHaveProperty('audio')
+      expect(events[5]).toMatchObject({ transcript: script, contentType: 'audio/wav' })
+
+      // Readers without chunk support get only the joined audio in the result.
+      const legacy = (await (await call('/api/v1/briefing/audio-prototype')).text())
+        .trim()
+        .split('\n')
+        .map((line) => JSON.parse(line))
+      expect(legacy.map((event) => event.type)).not.toContain('audio')
+      const joined = Buffer.from(legacy.at(-1).audio, 'base64')
+      expect(joined.length).toBe(48)
+      expect(joined.readUInt32LE(40)).toBe(4)
+    } finally {
+      writer.mockRestore()
+      fetcher.mockRestore()
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('cancels a briefing in progress', async () => {
     await h.ctx.pool.query(
       `update story set last_updated_at = now() where published_at is not null`,

@@ -8,20 +8,23 @@ import { useAudioBriefing } from '../lib/use-audio-briefing.ts'
 import { AudioPlayer } from './audio-player.tsx'
 
 export function AudioBriefingPrototype({ preview }: { preview: BriefingResponse['audioStories'] }) {
-  const { briefing, pending, error, stage, selected, generate, cancel } = useAudioBriefing()
+  const { chunks, briefing, pending, error, stage, selected, generate, cancel } = useAudioBriefing()
   const [transcriptOpen, setTranscriptOpen] = useState(false)
   const [fullTranscript, setFullTranscript] = useState(false)
   const paragraphs = briefing?.transcript.split(/\n\s*\n/) ?? []
+  const stories = briefing?.stories ?? selected ?? []
   const stageIndex = stage === 'selecting' ? 0 : stage === 'writing' ? 1 : 2
 
   return (
     <section className="pt-3 pb-2" aria-labelledby="audio-briefing-title">
-      {briefing && !pending ? (
+      {chunks.length ? (
         <>
           <AudioPlayer
-            key={briefing.audio}
-            src={briefing.audio}
-            storyCount={briefing.stories.length}
+            key={chunks[0]?.url}
+            chunks={chunks}
+            complete={Boolean(briefing)}
+            downloadUrl={briefing?.download}
+            storyCount={stories.length}
             transcriptOpen={transcriptOpen}
             onToggleTranscript={() => setTranscriptOpen((open) => !open)}
           />
@@ -36,7 +39,9 @@ export function AudioBriefingPrototype({ preview }: { preview: BriefingResponse[
                 <div id="audio-transcript">
                   <h3 className="type-label">Transcript</h3>
                   <p className="mt-4 max-w-reading whitespace-pre-line text-base leading-normal">
-                    {(fullTranscript ? paragraphs : paragraphs.slice(0, 3)).join('\n\n')}
+                    {briefing
+                      ? (fullTranscript ? paragraphs : paragraphs.slice(0, 3)).join('\n\n')
+                      : 'The transcript appears once the whole briefing is recorded.'}
                   </p>
                   {paragraphs.length > 3 ? (
                     <div className="mt-4">
@@ -50,7 +55,7 @@ export function AudioBriefingPrototype({ preview }: { preview: BriefingResponse[
                     </div>
                   ) : null}
                 </div>
-                <AudioStoryList stories={briefing.stories} />
+                <AudioStoryList stories={stories} />
               </div>
             </div>
           </div>
@@ -59,24 +64,41 @@ export function AudioBriefingPrototype({ preview }: { preview: BriefingResponse[
               AI-generated audio. May contain errors.
             </p>
             <div className="flex flex-wrap items-center gap-x-4">
-              <a
-                href={briefing.audio}
-                download="domino-briefing.wav"
-                className="link-inline hidden min-h-tap content-center text-sm font-semibold md:block"
-              >
-                Download audio
-              </a>
-              <button
-                type="button"
-                className="link-inline min-h-tap text-sm font-semibold"
-                onClick={() => {
-                  setFullTranscript(false)
-                  setTranscriptOpen(false)
-                  void generate()
-                }}
-              >
-                Prepare a new briefing
-              </button>
+              {briefing ? (
+                <>
+                  <a
+                    href={briefing.download}
+                    download="domino-briefing.wav"
+                    className="link-inline hidden min-h-tap content-center text-sm font-semibold md:block"
+                  >
+                    Download audio
+                  </a>
+                  <button
+                    type="button"
+                    className="link-inline min-h-tap text-sm font-semibold"
+                    onClick={() => {
+                      setFullTranscript(false)
+                      setTranscriptOpen(false)
+                      void generate()
+                    }}
+                  >
+                    Prepare a new briefing
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span aria-live="polite" className="text-sm text-text-secondary">
+                    Recording the rest of your briefing…
+                  </span>
+                  <button
+                    type="button"
+                    className="link-inline min-h-tap text-sm font-semibold"
+                    onClick={cancel}
+                  >
+                    Cancel preparation
+                  </button>
+                </>
+              )}
               <Link
                 to="/account"
                 search={{ tab: 'preferences' }}

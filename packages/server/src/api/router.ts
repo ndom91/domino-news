@@ -1,5 +1,5 @@
 import { schema } from '@dn/db'
-import { countryFromHeader, formatDate, plural } from '@dn/domain'
+import { concatWav, countryFromHeader, formatDate, plural, speechParagraphs } from '@dn/domain'
 import {
   type ApiErrorBody,
   type ApiErrorCode,
@@ -108,7 +108,7 @@ const HOUR_MS = 60 * 60 * 1000
 const AUDIO_BRIEFING_KEEP_MS = 10 * 60 * 1000
 const audioBriefingStarts = new Map<string, number[]>()
 
-type AudioBriefingEvent = { type: 'selected' | 'stage' | 'result' | 'error' } & Record<
+type AudioBriefingEvent = { type: 'selected' | 'stage' | 'audio' | 'result' | 'error' } & Record<
   string,
   unknown
 >
@@ -131,7 +131,7 @@ function runningAudioBriefing(userId: string) {
 function startAudioBriefing(
   userId: string,
   first: AudioBriefingEvent,
-  generate: (signal: AbortSignal, progress: (stage: string) => void) => Promise<object>,
+  generate: (signal: AbortSignal, emit: (event: AudioBriefingEvent) => void) => Promise<object>,
 ) {
   const now = Date.now()
   const recent = (audioBriefingStarts.get(userId) ?? []).filter((t) => now - t < HOUR_MS)
@@ -156,7 +156,7 @@ function startAudioBriefing(
   audioBriefingJobs.set(userId, job)
   job.done = (async () => {
     try {
-      const result = await generate(job.abort.signal, (stage) => emit({ type: 'stage', stage }))
+      const result = await generate(job.abort.signal, emit)
       emit({ type: 'result', ...result })
       setTimeout(() => {
         if (audioBriefingJobs.get(userId) === job) audioBriefingJobs.delete(userId)
@@ -183,13 +183,17 @@ async function audioBriefingJson(job: AudioBriefingJob) {
   return json(last)
 }
 
-function streamAudioBriefing(job: AudioBriefingJob) {
+// With `chunks`, the reader gets each paragraph's audio as it is recorded, and a result
+// without the joined audio. Without it, only the result carries audio (older app builds).
+function streamAudioBriefing(job: AudioBriefingJob, chunks: boolean) {
   const encoder = new TextEncoder()
   let listener = (_event: AudioBriefingEvent) => {}
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
       listener = (event) => {
-        controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`))
+        if (event.type === 'audio' && !chunks) return
+        const sent = chunks && event.type === 'result' ? { ...event, audio: undefined } : event
+        controller.enqueue(encoder.encode(`${JSON.stringify(sent)}\n`))
         if (!isFinal(event)) return
         job.listeners.delete(listener)
         controller.close()
@@ -507,12 +511,14 @@ const routes: Route[] = [
   ),
   // Throwaway audio prototype: build the script from the authenticated reader's feed,
   // never from client-provided text. Audio lives only in memory, briefly (see the job map).
-  route('POST', '/api/v1/briefing/audio-prototype', async ({ ctx, userId, request }) => {
+  route('POST', '/api/v1/briefing/audio-prototype', async ({ ctx, url, userId, request }) => {
     const speech = createSpeechProvider()
     if (!speech) throw new HttpError('unavailable', 'Audio briefing is not configured')
     const wantsStream = request.headers.get('accept')?.includes('application/x-ndjson')
+    const chunks = url.searchParams.get('chunks') === '1'
     const running = runningAudioBriefing(userId)
-    if (running) return wantsStream ? streamAudioBriefing(running) : audioBriefingJson(running)
+    if (running)
+      return wantsStream ? streamAudioBriefing(running, chunks) : audioBriefingJson(running)
     const synthesize = speech.synthesize
     const { timeZone } = await readJson(
       request,
@@ -540,11 +546,8 @@ const routes: Route[] = [
     const stories = selectAudioStories(feed.items)
     if (!stories.length) throw new HttpError('not_found', 'No stories with summaries are available')
     const selected = stories.map(({ story }) => ({ title: story.title, slug: story.slug }))
-    async function generate(
-      signal: AbortSignal,
-      progress: (stage: 'writing' | 'recording') => void,
-    ) {
-      progress('writing')
+    async function generate(signal: AbortSignal, emit: (event: AudioBriefingEvent) => void) {
+      emit({ type: 'stage', stage: 'writing' })
       let transcript: string
       try {
         transcript = await ctx.inference.generation.writeAudioBriefing({
@@ -557,29 +560,33 @@ const routes: Route[] = [
         console.error('[audio-prototype] script generation failed', error)
         throw new HttpError('unavailable', 'Could not write your briefing. Please try again.')
       }
-      progress('recording')
-      let audio: Awaited<ReturnType<typeof synthesize>>
+      emit({ type: 'stage', stage: 'recording' })
+      // One speech request per paragraph, so playback can start after the first one.
+      const recorded: Buffer[] = []
+      let contentType = 'audio/wav'
+      let audio: string
       try {
-        audio = await synthesize(transcript, signal)
+        for (const [index, text] of speechParagraphs(transcript).entries()) {
+          const chunk = await synthesize(text, signal)
+          recorded.push(chunk.bytes)
+          contentType = chunk.contentType
+          emit({ type: 'audio', index, audio: chunk.bytes.toString('base64'), contentType })
+        }
+        audio = Buffer.from(concatWav(recorded)).toString('base64')
       } catch (error) {
         console.error('[audio-prototype] speech generation failed', error)
         throw new HttpError('unavailable', 'Audio generation failed. Please try again.')
       }
-      return {
-        transcript,
-        audio: audio.bytes.toString('base64'),
-        contentType: audio.contentType,
-        stories: selected,
-      }
+      return { transcript, audio, contentType, stories: selected }
     }
     const job = startAudioBriefing(userId, { type: 'selected', stories: selected }, generate)
-    return wantsStream ? streamAudioBriefing(job) : audioBriefingJson(job)
+    return wantsStream ? streamAudioBriefing(job, chunks) : audioBriefingJson(job)
   }),
   // Reattach to a briefing that is still being prepared or finished in the last few minutes.
-  route('GET', '/api/v1/briefing/audio-prototype', async ({ userId }) => {
+  route('GET', '/api/v1/briefing/audio-prototype', async ({ url, userId }) => {
     const job = audioBriefingJobs.get(userId)
     if (!job) throw new HttpError('not_found', 'No briefing is being prepared')
-    return streamAudioBriefing(job)
+    return streamAudioBriefing(job, url.searchParams.get('chunks') === '1')
   }),
   route('POST', '/api/v1/briefing/audio-prototype/cancel', async ({ userId }) => {
     const job = runningAudioBriefing(userId)
