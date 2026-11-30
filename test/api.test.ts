@@ -1100,9 +1100,9 @@ describe('Briefing', () => {
         text += decoder.decode(part.value, { stream: true })
       }
       expect(fetcher).not.toHaveBeenCalled()
-      const concurrent = await post('/api/v1/briefing/audio-prototype', { timeZone: 'UTC' })
-      expect(concurrent.status).toBe(429)
-      expect(apiErrorSchema.parse(await concurrent.json()).error.code).toBe('rate_limited')
+      // A reload reattaches to the same briefing instead of being turned away.
+      const resumed = await call('/api/v1/briefing/audio-prototype')
+      expect(resumed.status).toBe(200)
       finishWriting('A spoken script.')
       while (true) {
         const part = await reader?.read()
@@ -1120,10 +1120,47 @@ describe('Briefing', () => {
         contentType: 'audio/wav',
         stories: events[0].stories,
       })
+      expect((await resumed.text()).trim().split('\n').map((line) => JSON.parse(line))).toEqual(
+        events,
+      )
+      expect(writer).toHaveBeenCalledTimes(1)
+      // A finished briefing can still be collected after leaving the page.
+      const later = await call('/api/v1/briefing/audio-prototype')
+      expect((await later.text()).trim().split('\n').at(-1)).toBe(JSON.stringify(events[3]))
     } finally {
       finishWriting('A spoken script.')
       writer.mockRestore()
       fetcher.mockRestore()
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it('cancels a briefing in progress', async () => {
+    await h.ctx.pool.query(
+      `update story set last_updated_at = now() where published_at is not null`,
+    )
+    clearCache()
+    vi.stubEnv('AUDIO_PROTOTYPE_TTS_URL', 'http://speech.test')
+    const writer = vi
+      .spyOn(h.ctx.inference.generation, 'writeAudioBriefing')
+      .mockImplementation(
+        ({ signal }) =>
+          new Promise((_, reject) =>
+            signal?.addEventListener('abort', () => reject(new Error('aborted'))),
+          ),
+      )
+    try {
+      const response = await call('/api/v1/briefing/audio-prototype', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/x-ndjson' },
+        body: JSON.stringify({ timeZone: 'UTC' }),
+      })
+      await vi.waitFor(() => expect(writer).toHaveBeenCalled())
+      expect((await post('/api/v1/briefing/audio-prototype/cancel', {})).status).toBe(204)
+      expect((await response.text()).trim().split('\n').at(-1)).toContain('"type":"error"')
+      expect((await call('/api/v1/briefing/audio-prototype')).status).toBe(404)
+    } finally {
+      writer.mockRestore()
       vi.unstubAllEnvs()
     }
   })

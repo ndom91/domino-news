@@ -813,7 +813,7 @@ export type PublisherDetail = z.infer<typeof publisherDetailSchema>
 export const audioBriefingStyleSchema = z.enum(['professional', 'radio'])
 export type AudioBriefingStyle = z.infer<typeof audioBriefingStyleSchema>
 
-// POST /briefing/audio-prototype. Nothing is stored: the client keeps the audio for the session.
+// POST /briefing/audio-prototype. Not in the database: the web server holds it in memory for 10 minutes.
 export const audioBriefingResultSchema = z.object({
   transcript: z.string(),
   // Base64-encoded, in `contentType` (WAV).

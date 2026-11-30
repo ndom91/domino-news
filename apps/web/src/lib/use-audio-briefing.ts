@@ -13,7 +13,12 @@ export function useAudioBriefing() {
   const [selected, setSelected] = useState<{ title: string; slug: string }[] | null>(null)
   const controller = useRef<AbortController | null>(null)
 
-  useEffect(() => () => controller.current?.abort(), [])
+  // Leaving only detaches: the server keeps preparing, and the next visit picks it up.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once on mount
+  useEffect(() => {
+    void run('GET')
+    return () => controller.current?.abort()
+  }, [])
 
   useEffect(
     () => () => {
@@ -22,20 +27,29 @@ export function useAudioBriefing() {
     [briefing],
   )
 
-  async function generate() {
+  // POST starts a briefing (or joins the one in progress); GET resumes one if there is any.
+  async function run(method: 'GET' | 'POST') {
+    controller.current?.abort()
     const abort = new AbortController()
     controller.current = abort
-    setPending(true)
+    if (method === 'POST') setPending(true)
     setError('')
     setStage('selecting')
     setSelected(null)
     try {
       const response = await fetch('/api/v1/briefing/audio-prototype', {
-        method: 'POST',
+        method,
         headers: { 'content-type': 'application/json', accept: 'application/x-ndjson' },
-        body: JSON.stringify({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+        body:
+          method === 'POST'
+            ? JSON.stringify({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
+            : undefined,
         signal: abort.signal,
       })
+      if (method === 'GET') {
+        if (response.status === 404) return
+        setPending(true)
+      }
       if (!response.ok) {
         const body = await response.json()
         throw new Error(body.error?.message || 'Could not prepare your audio briefing.')
@@ -81,8 +95,10 @@ export function useAudioBriefing() {
         setError(err instanceof Error ? err.message : 'Could not prepare your audio briefing.')
       }
     } finally {
-      controller.current = null
-      setPending(false)
+      if (controller.current === abort) {
+        controller.current = null
+        setPending(false)
+      }
     }
   }
 
@@ -92,7 +108,10 @@ export function useAudioBriefing() {
     error,
     stage,
     selected,
-    generate,
-    cancel: () => controller.current?.abort(),
+    generate: () => run('POST'),
+    cancel: () => {
+      controller.current?.abort()
+      void fetch('/api/v1/briefing/audio-prototype/cancel', { method: 'POST' })
+    },
   }
 }

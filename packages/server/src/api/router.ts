@@ -101,15 +101,38 @@ class HttpError extends Error {
 }
 
 // Each audio briefing is a GPU generation plus a speech call, and sign-up is public.
-// shortcut: in-memory, so limits are per web process; move to Postgres if web scales out.
+// shortcut: in-memory, so limits and jobs are per web process; move to Postgres if web scales out.
 const AUDIO_BRIEFINGS_PER_HOUR = 10
 const HOUR_MS = 60 * 60 * 1000
-const audioBriefingsActive = new Set<string>()
+// A finished briefing stays this long, so a reader who left the page can still collect it.
+const AUDIO_BRIEFING_KEEP_MS = 10 * 60 * 1000
 const audioBriefingStarts = new Map<string, number[]>()
 
-function claimAudioBriefing(userId: string) {
-  if (audioBriefingsActive.has(userId))
-    throw new HttpError('rate_limited', 'Your briefing is already being prepared.')
+type AudioBriefingEvent = { type: 'selected' | 'stage' | 'result' | 'error' } & Record<
+  string,
+  unknown
+>
+interface AudioBriefingJob {
+  events: AudioBriefingEvent[]
+  listeners: Set<(event: AudioBriefingEvent) => void>
+  abort: AbortController
+  done: Promise<void>
+}
+// Jobs outlive the request that started them: a reload or navigation reattaches instead of
+// failing with "already being prepared".
+const audioBriefingJobs = new Map<string, AudioBriefingJob>()
+const isFinal = (event: AudioBriefingEvent) => event.type === 'result' || event.type === 'error'
+
+function runningAudioBriefing(userId: string) {
+  const job = audioBriefingJobs.get(userId)
+  return job && !job.events.some(isFinal) ? job : undefined
+}
+
+function startAudioBriefing(
+  userId: string,
+  first: AudioBriefingEvent,
+  generate: (signal: AbortSignal, progress: (stage: string) => void) => Promise<object>,
+) {
   const now = Date.now()
   const recent = (audioBriefingStarts.get(userId) ?? []).filter((t) => now - t < HOUR_MS)
   if (recent.length >= AUDIO_BRIEFINGS_PER_HOUR)
@@ -119,8 +142,73 @@ function claimAudioBriefing(userId: string) {
     )
   recent.push(now)
   audioBriefingStarts.set(userId, recent)
-  audioBriefingsActive.add(userId)
-  return () => audioBriefingsActive.delete(userId)
+  const job: AudioBriefingJob = {
+    events: [],
+    listeners: new Set(),
+    abort: new AbortController(),
+    done: Promise.resolve(),
+  }
+  const emit = (event: AudioBriefingEvent) => {
+    job.events.push(event)
+    for (const listener of job.listeners) listener(event)
+  }
+  emit(first)
+  audioBriefingJobs.set(userId, job)
+  job.done = (async () => {
+    try {
+      const result = await generate(job.abort.signal, (stage) => emit({ type: 'stage', stage }))
+      emit({ type: 'result', ...result })
+      setTimeout(() => {
+        if (audioBriefingJobs.get(userId) === job) audioBriefingJobs.delete(userId)
+      }, AUDIO_BRIEFING_KEEP_MS).unref()
+    } catch (error) {
+      if (audioBriefingJobs.get(userId) === job) audioBriefingJobs.delete(userId)
+      emit({
+        type: 'error',
+        message:
+          error instanceof HttpError
+            ? error.message
+            : 'Could not prepare your briefing. Please try again.',
+      })
+    }
+  })()
+  return job
+}
+
+async function audioBriefingJson(job: AudioBriefingJob) {
+  await job.done
+  // done always ends with a final event.
+  const { type, ...last } = job.events[job.events.length - 1] as AudioBriefingEvent
+  if (type !== 'result') throw new HttpError('unavailable', String(last.message))
+  return json(last)
+}
+
+function streamAudioBriefing(job: AudioBriefingJob) {
+  const encoder = new TextEncoder()
+  let listener = (_event: AudioBriefingEvent) => {}
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      listener = (event) => {
+        controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`))
+        if (!isFinal(event)) return
+        job.listeners.delete(listener)
+        controller.close()
+      }
+      job.listeners.add(listener)
+      for (const event of [...job.events]) listener(event)
+    },
+    // Leaving only detaches this reader; the job keeps running for the next one.
+    cancel() {
+      job.listeners.delete(listener)
+    },
+  })
+  return new Response(stream, {
+    headers: {
+      'content-type': 'application/x-ndjson',
+      'cache-control': 'no-store',
+      'x-accel-buffering': 'no',
+    },
+  })
 }
 
 const json = (body: unknown, status = 200) =>
@@ -418,10 +506,13 @@ const routes: Route[] = [
     json(await getForYou(ctx.db, userId, forYouQuery.parse(Object.fromEntries(url.searchParams)))),
   ),
   // Throwaway audio prototype: build the script from the authenticated reader's feed,
-  // never from client-provided text. No audio or reading history is persisted.
+  // never from client-provided text. Audio lives only in memory, briefly (see the job map).
   route('POST', '/api/v1/briefing/audio-prototype', async ({ ctx, userId, request }) => {
     const speech = createSpeechProvider()
     if (!speech) throw new HttpError('unavailable', 'Audio briefing is not configured')
+    const wantsStream = request.headers.get('accept')?.includes('application/x-ndjson')
+    const running = runningAudioBriefing(userId)
+    if (running) return wantsStream ? streamAudioBriefing(running) : audioBriefingJson(running)
     const synthesize = speech.synthesize
     const { timeZone } = await readJson(
       request,
@@ -481,53 +572,22 @@ const routes: Route[] = [
         stories: selected,
       }
     }
-    const release = claimAudioBriefing(userId)
-    if (!request.headers.get('accept')?.includes('application/x-ndjson')) {
-      try {
-        return json(await generate(request.signal, () => {}))
-      } finally {
-        release()
-      }
+    const job = startAudioBriefing(userId, { type: 'selected', stories: selected }, generate)
+    return wantsStream ? streamAudioBriefing(job) : audioBriefingJson(job)
+  }),
+  // Reattach to a briefing that is still being prepared or finished in the last few minutes.
+  route('GET', '/api/v1/briefing/audio-prototype', async ({ userId }) => {
+    const job = audioBriefingJobs.get(userId)
+    if (!job) throw new HttpError('not_found', 'No briefing is being prepared')
+    return streamAudioBriefing(job)
+  }),
+  route('POST', '/api/v1/briefing/audio-prototype/cancel', async ({ userId }) => {
+    const job = runningAudioBriefing(userId)
+    if (job) {
+      audioBriefingJobs.delete(userId)
+      job.abort.abort()
     }
-    const abort = new AbortController()
-    const signal = AbortSignal.any([request.signal, abort.signal])
-    const encoder = new TextEncoder()
-    const stream = new ReadableStream<Uint8Array>({
-      start(controller) {
-        const send = (value: unknown) => {
-          if (!signal.aborted) controller.enqueue(encoder.encode(`${JSON.stringify(value)}\n`))
-        }
-        void (async () => {
-          try {
-            send({ type: 'selected', stories: selected })
-            const result = await generate(signal, (stage) => send({ type: 'stage', stage }))
-            send({ type: 'result', ...result })
-          } catch (error) {
-            if (!signal.aborted)
-              send({
-                type: 'error',
-                message:
-                  error instanceof HttpError
-                    ? error.message
-                    : 'Could not prepare your briefing. Please try again.',
-              })
-          } finally {
-            release()
-            if (!signal.aborted) controller.close()
-          }
-        })()
-      },
-      cancel() {
-        abort.abort()
-      },
-    })
-    return new Response(stream, {
-      headers: {
-        'content-type': 'application/x-ndjson',
-        'cache-control': 'no-store',
-        'x-accel-buffering': 'no',
-      },
-    })
+    return new Response(null, { status: 204 })
   }),
   route('GET', '/api/v1/local', async ({ ctx, request, url, userId }) => {
     const { locality: saved } = await getPreferences(ctx.db, userId)

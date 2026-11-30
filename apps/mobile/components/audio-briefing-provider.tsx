@@ -19,27 +19,35 @@ const BRIEFING_TIMEOUT_MS = 330_000
  * fetch can't read a body incrementally; expo/fetch can.
  */
 async function streamBriefing(
+  method: 'GET' | 'POST',
   signal: AbortSignal,
   onStage: (stage: BriefingStage) => void,
   onSelected: (stories: Story[]) => void,
-): Promise<AudioBriefingResult> {
+  onFound: () => void,
+): Promise<AudioBriefingResult | null> {
   const cookie = await authClient.getCookie()
   let response: Awaited<ReturnType<typeof fetch>>
   try {
     response = await fetch(`${apiUrl}/api/v1/briefing/audio-prototype`, {
-      method: 'POST',
+      method,
       headers: {
         accept: 'application/x-ndjson',
         'content-type': 'application/json',
         ...(cookie ? { cookie } : {}),
       },
-      body: JSON.stringify({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+      body:
+        method === 'POST'
+          ? JSON.stringify({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
+          : undefined,
       credentials: 'omit',
       signal,
     })
   } catch (error) {
     throw new ApiError(0, 'network', String(error))
   }
+  // GET finds nothing when no briefing is being prepared or was just finished.
+  if (method === 'GET' && response.status === 404) return null
+  onFound()
   if (!response.ok) {
     const body = await response.json().catch(() => null)
     throw new Error(body?.error?.message || 'Could not prepare your briefing.')
@@ -91,11 +99,18 @@ function useBriefingPlayer() {
     }
   }, [])
 
-  async function generate() {
+  // Leaving or closing the app only detaches: the server keeps preparing it for the next open.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once on mount
+  useEffect(() => {
+    void run('GET')
+  }, [])
+
+  // POST starts a briefing (or joins the one in progress); GET resumes one if there is any.
+  async function run(method: 'GET' | 'POST') {
     if (controller.current) return
     const abort = new AbortController()
     controller.current = abort
-    setPending(true)
+    if (method === 'POST') setPending(true)
     setError('')
     setStage('selecting')
     setSelected(null)
@@ -103,14 +118,17 @@ function useBriefingPlayer() {
     let timedOut = false
     const timer = setTimeout(() => {
       timedOut = true
-      abort.abort()
+      cancel()
     }, BRIEFING_TIMEOUT_MS)
     try {
       const briefing = await streamBriefing(
+        method,
         abort.signal,
         (next) => mounted.current && setStage(next),
         (stories) => mounted.current && setSelected(stories),
+        () => mounted.current && setPending(true),
       )
+      if (!briefing) return
       if (!FileSystem.cacheDirectory) throw new Error('Audio storage is unavailable.')
       path = `${FileSystem.cacheDirectory}briefing-${Date.now()}.wav`
       await FileSystem.writeAsStringAsync(path, briefing.audio, {
@@ -139,6 +157,14 @@ function useBriefingPlayer() {
 
   function cancel() {
     controller.current?.abort()
+    void (async () => {
+      const cookie = await authClient.getCookie()
+      await fetch(`${apiUrl}/api/v1/briefing/audio-prototype/cancel`, {
+        method: 'POST',
+        headers: cookie ? { cookie } : {},
+        credentials: 'omit',
+      })
+    })().catch(console.warn)
   }
 
   async function play() {
@@ -163,6 +189,7 @@ function useBriefingPlayer() {
         setError(err instanceof Error ? err.message : 'Could not play your briefing. Try again.')
     }
   }
+  const generate = () => run('POST')
   return { player, result, pending, error, stage, selected, generate, cancel, play }
 }
 
