@@ -16,7 +16,6 @@ EOF
 cat > "$tmp/bin/docker" <<'EOF'
 #!/usr/bin/env bash
 echo "docker $*" >> "$CALLS"
-if [[ "$1" == pull && "${FAIL_PULL:-0}" == 1 ]]; then exit 1; fi
 if [[ "$1 $2" == 'image inspect' ]]; then
   if [[ " $* " == *' --format '* && "${NO_PREVIOUS_IMAGE:-0}" == 1 ]]; then exit 1; fi
   echo sha256:previous
@@ -27,46 +26,6 @@ if [[ "$1" == compose && " $* " == *' src/cli.ts seed '* && "${FAIL_SEED:-0}" ==
 EOF
 chmod +x "$tmp/bin/git" "$tmp/bin/docker"
 export PATH="$tmp/bin:$PATH" CALLS="$tmp/calls"
-export DOMINO_IMAGE_REPOSITORY=ghcr.io/example/project
-
-if FAIL_PULL=1 "$tmp/scripts/deploy.sh" image-up; then
-  echo 'A failed pull must fail the deployment' >&2
-  exit 1
-fi
-if grep -Eq '^docker (tag|compose)' "$CALLS"; then
-  echo 'A failed pull must not tag or start containers' >&2
-  exit 1
-fi
-
-: > "$CALLS"
-if FAIL_UP=1 "$tmp/scripts/deploy.sh" image-up; then
-  echo 'A failed startup must fail the deployment' >&2
-  exit 1
-else
-  status=$?
-  [[ "$status" == 23 ]] || { echo "Startup exit status was not preserved: $status" >&2; exit 1; }
-fi
-grep -Fx 'docker tag sha256:previous domino-news-app:local' "$CALLS" > /dev/null
-if grep -F 'src/cli.ts seed' "$CALLS" > /dev/null; then
-  echo 'A failed startup must not seed' >&2
-  exit 1
-fi
-
-: > "$CALLS"
-if FAIL_UP=1 NO_PREVIOUS_IMAGE=1 "$tmp/scripts/deploy.sh" image-up; then
-  echo 'A failed first startup must fail the deployment' >&2
-  exit 1
-fi
-grep -Fx 'docker image rm domino-news-app:local' "$CALLS" > /dev/null
-
-: > "$CALLS"
-"$tmp/scripts/deploy.sh" update-image
-grep -Fx 'git pull --ff-only' "$CALLS" > /dev/null
-grep -Fx 'docker pull ghcr.io/example/project:0123456789abcdef0123456789abcdef01234567' "$CALLS" > /dev/null
-grep -Fx 'docker tag ghcr.io/example/project:0123456789abcdef0123456789abcdef01234567 domino-news-app:local' "$CALLS" > /dev/null
-grep -F 'up -d --wait --wait-timeout 120 --no-build --pull missing --remove-orphans' "$CALLS" > /dev/null
-grep -F 'run --rm worker node_modules/.bin/tsx src/cli.ts seed' "$CALLS" > /dev/null
-
 : > "$CALLS"
 "$tmp/scripts/deploy.sh" update
 grep -Fx 'git pull --ff-only' "$CALLS" > /dev/null
@@ -102,6 +61,13 @@ if grep -F 'src/cli.ts seed' "$CALLS" > /dev/null; then
   echo 'A failed local startup must not seed' >&2
   exit 1
 fi
+
+: > "$CALLS"
+if FAIL_UP=1 NO_PREVIOUS_IMAGE=1 "$tmp/scripts/deploy.sh" up; then
+  echo 'A failed first startup must fail the deployment' >&2
+  exit 1
+fi
+grep -Fx 'docker image rm domino-news-app:local' "$CALLS" > /dev/null
 
 : > "$CALLS"
 if FAIL_SEED=1 "$tmp/scripts/deploy.sh" up; then

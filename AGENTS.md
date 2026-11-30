@@ -151,7 +151,6 @@ cp .env.example .env    # set BETTER_AUTH_SECRET, BETTER_AUTH_URL (public origin
 scripts/deploy.sh up            # build the shared image once, start (migrate first), then cli seed
 scripts/deploy.sh user you      # cli user:create, prompts for the password
 scripts/deploy.sh update        # git pull --ff-only, then the same as up
-scripts/deploy.sh update-image  # git pull, then pull and deploy the commit-tagged GHCR image
 ```
 
 Services: `postgres` (pgvector), `typesense`, `migrate` (one-off), `web` (bound to `WEB_BIND:WEB_PORT`, default `127.0.0.1:4000`), `worker`, `indexer`. Postgres and Typesense always bind to `127.0.0.1`. TLS termination (Caddy) is not included yet. Backups: `scripts/deploy.sh backup` (pg_dump into `backups/` on the host; offsite copies are left to the operator; see below).
@@ -193,7 +192,6 @@ scripts/deploy.sh cli ingest          # poll every feed now
 ```bash
 scripts/deploy.sh backup     # before any update that has migrations
 scripts/deploy.sh update     # git pull, rebuild, migrate, restart, re-seed publishers
-                             # or update-image to pull the published image (see README)
 ```
 
 - **Migrations only go forward.** There are no down migrations, so rolling back code does not undo the schema; restore a backup instead.
@@ -203,7 +201,7 @@ scripts/deploy.sh update     # git pull, rebuild, migrate, restart, re-seed publ
 - After adding publishers, run `scripts/deploy.sh cli assessments:import` once so they get ownership and reliability evidence. It is not scheduled: evidence changes rarely, and only reviewed assessments are shown.
 - The local build requires BuildKit and downloads the `docker/dockerfile:1.14` frontend on its first build. Web, worker, indexer and migrations share one image; migrations must succeed before app services start. Compose waits up to 120 seconds for services to be running or healthy. `web` has a health check (`GET /api/v1/health`, which also pings Postgres); `worker` and `indexer` have none, so for them "running" does not mean ready.
 - If startup fails, the script restores the previous local image tag (or removes the new tag if there was none), but containers may already have changed and migrations are not rolled back. Inspect the stack and database before retrying. If seeding fails after startup, the new image remains active; retry with `scripts/deploy.sh cli seed`.
-- GitHub Actions publishes multi-architecture GHCR images for commits on `main`. For `update-image`, make the package public or authenticate with `docker login ghcr.io` using a token with `read:packages`; forks can set `DOMINO_IMAGE_REPOSITORY=ghcr.io/<owner>/<repository>` (lowercase). Use `image-up` for the current checkout without pulling git. If publication or pulling fails, running containers are unchanged. Images contain the committed tree, and publication is independent of CI checks.
+- No images are published: every deployment builds its own from the checkout.
 
 ### Backups and restore
 
