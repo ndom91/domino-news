@@ -1,4 +1,4 @@
-<h1><img src="apps/web/public/icon-512.png" alt="" width="80" align="middle"> Domino Wire</h1>
+<h1><img src="apps/web/public/icon-512.png" alt="" width="80" align="absmiddle"> Domino Wire</h1>
 
 A news reader that brings reporting from different publishers together, with citations back to the articles behind each summary.
 
