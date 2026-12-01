@@ -196,7 +196,7 @@ const createStyles = (t: Tokens) =>
       color: t.color.bandText,
       fontFamily: t.font.condensed,
       fontSize: 44,
-      lineHeight: 44,
+      lineHeight: 52,
       letterSpacing: -0.8,
     },
     intro: {
