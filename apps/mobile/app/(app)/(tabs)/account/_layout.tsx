@@ -3,6 +3,9 @@ import { StyleSheet } from 'react-native'
 import { EditionStrip } from '../../../../components/edition-strip'
 import { type Tokens, useTokens } from '../../../../lib/theme'
 
+// Pages opened from elsewhere (the briefing's gear) get Account underneath, so Back works.
+export const unstable_settings = { initialRouteName: 'index' }
+
 // Account settings push inside the tab, like the system Settings apps, so the tab bar stays.
 export default function AccountLayout() {
   const t = useTokens()

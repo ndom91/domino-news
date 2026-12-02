@@ -1,6 +1,6 @@
 import { audioClock, nextPlaybackRate, plural } from '@dn/domain'
 import Feather from '@expo/vector-icons/Feather'
-import { useAudioPlayerStatus } from 'expo-audio'
+import { useAudioPlaylistStatus } from 'expo-audio'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
@@ -11,7 +11,7 @@ const STAGES: BriefingStage[] = ['selecting', 'writing', 'recording']
 const STAGE_STATUS: Record<BriefingStage, string> = {
   selecting: 'Choosing stories…',
   writing: 'Writing the script…',
-  recording: 'Recording the voice…',
+  recording: 'Recording voice…',
 }
 const STEP_SUFFIX = { done: ', done', active: ', in progress', todo: '' }
 
@@ -19,37 +19,60 @@ export function AudioBriefing({ available }: { available: boolean }) {
   const t = useTokens()
   const styles = createStyles(t)
   const router = useRouter()
-  const { player, result, pending, error, stage, selected, generate, cancel, play } =
-    useAudioBriefing()
+  const {
+    playlist,
+    durations,
+    waiting,
+    result,
+    transcript,
+    pending,
+    error,
+    stage,
+    selected,
+    generate,
+    cancel,
+    play,
+    pause,
+    seek,
+  } = useAudioBriefing()
   const stageIndex = STAGES.indexOf(stage)
-  const status = useAudioPlayerStatus(player)
+  const status = useAudioPlaylistStatus(playlist)
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [rate, setRate] = useState(1)
-  const duration = Number.isFinite(status.duration) ? Math.max(0, status.duration) : 0
-  const position = Number.isFinite(status.currentTime)
-    ? Math.max(0, Math.min(status.currentTime, duration))
-    : 0
+  const playing = status.playing || waiting
+  const stories = result?.stories ?? selected ?? []
+  // The whole briefing so far: earlier paragraphs plus the time within the current one.
+  const duration = durations.reduce((sum, length) => sum + length, 0)
+  const start = durations.slice(0, status.currentIndex).reduce((sum, length) => sum + length, 0)
+  const current = Number.isFinite(status.currentTime) ? Math.max(0, status.currentTime) : 0
+  const position = waiting ? duration : Math.min(start + current, duration)
   const progress = duration ? position / duration : 0
   function changeRate() {
     const next = nextPlaybackRate(rate)
-    player.setPlaybackRate(next)
+    playlist.playbackRate = next
     setRate(next)
   }
+  const preparation = (
+    <View style={styles.preparation}>
+      <Text accessibilityLiveRegion="polite" style={styles.subhead}>
+        {STAGE_STATUS[stage]}
+      </Text>
+      <Pressable accessibilityRole="button" onPress={cancel} style={styles.inlineAction}>
+        <Text style={styles.actionText}>Cancel</Text>
+      </Pressable>
+    </View>
+  )
   return (
     <View style={styles.panel}>
       <View style={styles.topRow}>
-        {result ? (
+        {durations.length ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={status.playing ? 'Pause briefing' : 'Play briefing'}
-            onPress={() => (status.playing ? player.pause() : void play())}
+            accessibilityLabel={playing ? 'Pause briefing' : 'Play briefing'}
+            onPress={() => (playing ? pause() : void play())}
             style={({ pressed }) => [styles.play, pressed && styles.pressed]}
           >
-            <Feather
-              name={status.playing ? 'pause' : 'play'}
-              size={24}
-              color={t.color.accentContrast}
-            />
+            <Feather name={playing ? 'pause' : 'play'} size={24} color={t.color.accentContrast} />
           </Pressable>
         ) : (
           <View aria-hidden style={styles.placeholder}>
@@ -58,30 +81,30 @@ export function AudioBriefing({ available }: { available: boolean }) {
         )}
         <View style={styles.heading}>
           <View style={styles.headingRow}>
-            <View style={styles.titleGroup}>
-              <Text style={styles.title}>Listen to your briefing</Text>
-              <Text style={styles.beta}>Beta</Text>
-            </View>
+            <Text style={styles.title}>Listen to your briefing</Text>
             <Pressable
               accessibilityRole="link"
               accessibilityLabel="Audio settings"
-              onPress={() => router.push('/account')}
+              onPress={() => router.push('/account/audio', { withAnchor: true })}
               style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
             >
               <Feather name="settings" size={19} color={t.color.bandText} />
             </Pressable>
           </View>
-          <Text style={styles.subhead}>
-            {result
-              ? `${plural(result.stories.length, 'story', 'stories')} from your feed`
-              : available
-                ? 'Your top stories, read aloud.'
-                : 'No recent stories with summaries yet.'}
-          </Text>
+          <View style={styles.headingRow}>
+            <Text style={styles.beta}>Beta</Text>
+            <Text style={styles.subhead}>
+              {durations.length
+                ? `${plural(stories.length, 'story', 'stories')} from your feed${waiting ? ' · Recording the next part…' : ''}`
+                : available
+                  ? 'Your top stories, read aloud.'
+                  : 'No recent stories with summaries yet.'}
+            </Text>
+          </View>
         </View>
       </View>
 
-      {result ? (
+      {durations.length ? (
         <>
           <View
             accessible
@@ -101,7 +124,7 @@ export function AudioBriefing({ available }: { available: boolean }) {
               accessibilityRole="button"
               accessibilityLabel="Go back 15 seconds"
               disabled={!duration}
-              onPress={() => void player.seekTo(Math.max(0, position - 15))}
+              onPress={() => seek(Math.max(0, position - 15))}
               style={({ pressed }) => [styles.smallControl, pressed && styles.pressed]}
             >
               <Text style={styles.controlText}>−15s</Text>
@@ -118,35 +141,24 @@ export function AudioBriefing({ available }: { available: boolean }) {
               accessibilityRole="button"
               accessibilityLabel="Go forward 15 seconds"
               disabled={!duration}
-              onPress={() => void player.seekTo(Math.min(duration, position + 15))}
+              onPress={() => seek(Math.min(duration, position + 15))}
               style={({ pressed }) => [styles.smallControl, pressed && styles.pressed]}
             >
               <Text style={styles.controlText}>+15s</Text>
             </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded: detailsOpen }}
-              onPress={() => setDetailsOpen(!detailsOpen)}
-              style={({ pressed }) => [styles.detailsButton, pressed && styles.pressed]}
-            >
-              <Text style={styles.controlText}>Transcript & stories</Text>
-              <Feather
-                name={detailsOpen ? 'chevron-up' : 'chevron-down'}
-                size={16}
-                color={t.color.bandText}
-              />
-            </Pressable>
+            {pending ? preparation : null}
           </View>
         </>
       ) : null}
 
-      {pending ? (
+      {/* Until the first paragraph plays; then the status and Cancel move to the controls row. */}
+      {pending && !durations.length ? (
         <>
           <View style={styles.steps}>
             {[
               selected ? `Picked ${plural(selected.length, 'story', 'stories')}` : 'Choose stories',
               'Write the script',
-              'Record the voice',
+              'Recording voice',
             ].map((label, index) => {
               let state: keyof typeof STEP_SUFFIX = 'todo'
               if (index < stageIndex) state = 'done'
@@ -172,50 +184,64 @@ export function AudioBriefing({ available }: { available: boolean }) {
               )
             })}
           </View>
-          <View style={styles.preparation}>
-            <Text accessibilityLiveRegion="polite" style={styles.subhead}>
-              {STAGE_STATUS[stage]}
-            </Text>
-            <Pressable accessibilityRole="button" onPress={cancel} style={styles.inlineAction}>
-              <Text style={styles.actionText}>Cancel</Text>
-            </Pressable>
-          </View>
+          {preparation}
         </>
-      ) : (
-        <Pressable
-          accessibilityRole="button"
-          disabled={!available}
-          onPress={() => void generate()}
-          style={({ pressed }) => [
-            result ? styles.inlineAction : styles.prepareButton,
-            pressed && styles.pressed,
-            !available && styles.disabled,
-          ]}
-        >
-          <Text style={result ? styles.actionText : styles.prepareText}>
-            {result ? 'Prepare a new briefing' : 'Prepare audio briefing'}
-          </Text>
-        </Pressable>
-      )}
-      {error || status.error ? (
+      ) : null}
+      <View style={styles.footer}>
+        {durations.length ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: detailsOpen }}
+            onPress={() => setDetailsOpen(!detailsOpen)}
+            style={({ pressed }) => [styles.detailsButton, pressed && styles.pressed]}
+          >
+            <Text style={styles.controlText}>Details</Text>
+            <Feather
+              name={detailsOpen ? 'chevron-up' : 'chevron-down'}
+              size={16}
+              color={t.color.bandText}
+            />
+          </Pressable>
+        ) : null}
+        {pending ? null : (
+          <Pressable
+            accessibilityRole="button"
+            disabled={!available}
+            onPress={() => void generate()}
+            style={({ pressed }) => [
+              result ? styles.inlineAction : styles.prepareButton,
+              pressed && styles.pressed,
+              !available && styles.disabled,
+            ]}
+          >
+            <Text style={result ? styles.actionText : styles.prepareText}>
+              {result ? 'New briefing' : 'Prepare audio briefing'}
+            </Text>
+          </Pressable>
+        )}
+      </View>
+      {error ? (
         <Text accessibilityRole="alert" style={styles.error}>
-          {error || 'Playback failed. Try preparing the briefing again.'}
+          {error}
         </Text>
       ) : null}
-      <Text style={styles.disclaimer}>AI-generated audio. May contain errors.</Text>
 
-      {result && detailsOpen ? (
+      {durations.length && detailsOpen ? (
         <View style={styles.details}>
-          <Text accessibilityRole="header" style={styles.detailsHeading}>
-            Transcript
-          </Text>
-          <Text selectable style={styles.transcript}>
-            {result.transcript}
-          </Text>
+          {result?.transcript || transcript ? (
+            <>
+              <Text accessibilityRole="header" style={styles.detailsHeading}>
+                Transcript
+              </Text>
+              <Text selectable style={styles.transcript}>
+                {result?.transcript || transcript}
+              </Text>
+            </>
+          ) : null}
           <Text accessibilityRole="header" style={styles.detailsHeading}>
             Stories in this briefing
           </Text>
-          {result.stories.map((story, index) => (
+          {stories.map((story, index) => (
             <Pressable
               key={story.slug}
               accessibilityRole="link"
@@ -236,14 +262,8 @@ export function AudioBriefing({ available }: { available: boolean }) {
 
 const createStyles = (t: Tokens) =>
   StyleSheet.create({
-    panel: {
-      borderTopColor: t.color.bandMuted,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      gap: t.space[2],
-      marginTop: t.space[5],
-      paddingTop: t.space[4],
-    },
-    topRow: { alignItems: 'center', flexDirection: 'row', gap: t.space[3] },
+    panel: { gap: t.space[2], paddingTop: t.space[4] },
+    topRow: { alignItems: 'flex-start', flexDirection: 'row', gap: t.space[3] },
     play: {
       alignItems: 'center',
       backgroundColor: t.color.accent,
@@ -259,20 +279,14 @@ const createStyles = (t: Tokens) =>
       justifyContent: 'center',
       width: 56,
     },
-    heading: { flex: 1, gap: t.space[1] },
+    // As tall as the icon box, so the badge sits on its bottom edge.
+    heading: { flex: 1, gap: t.space[1], justifyContent: 'space-between', minHeight: 56 },
     headingRow: { alignItems: 'center', flexDirection: 'row', gap: t.space[2] },
-    titleGroup: {
-      alignItems: 'center',
-      flex: 1,
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: t.space[2],
-    },
     title: {
       color: t.color.bandText,
       fontFamily: t.font.bold,
       fontSize: t.type.bodyLarge,
-      flexShrink: 1,
+      flex: 1,
     },
     beta: {
       borderColor: t.color.bandMuted,
@@ -285,6 +299,7 @@ const createStyles = (t: Tokens) =>
     subhead: {
       color: t.color.bandMuted,
       fontFamily: t.font.regular,
+      flex: 1,
       fontSize: t.type.meta,
       lineHeight: 19,
     },
@@ -328,16 +343,16 @@ const createStyles = (t: Tokens) =>
     controlText: { color: t.color.bandText, fontFamily: t.font.bold, fontSize: t.type.meta },
     detailsButton: {
       alignItems: 'center',
+      alignSelf: 'flex-start',
       flexDirection: 'row',
       gap: t.space[1],
-      justifyContent: 'flex-end',
       minHeight: t.size.tap,
-      flexGrow: 1,
     },
     preparation: {
       alignItems: 'center',
       flexDirection: 'row',
-      flexWrap: 'wrap',
+      flexGrow: 1,
+      gap: t.space[3],
       justifyContent: 'space-between',
     },
     prepareButton: {
@@ -357,7 +372,12 @@ const createStyles = (t: Tokens) =>
       fontSize: t.type.meta,
       textDecorationLine: 'underline',
     },
-    disclaimer: { color: t.color.bandMuted, fontFamily: t.font.regular, fontSize: t.type.meta },
+    footer: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+    },
     details: {
       borderTopColor: t.color.bandMuted,
       borderTopWidth: StyleSheet.hairlineWidth,

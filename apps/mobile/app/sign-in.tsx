@@ -7,6 +7,7 @@ import {
 import { Redirect, useRouter } from 'expo-router'
 import { useState } from 'react'
 import {
+  ImageBackground,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -156,12 +157,16 @@ export default function SignInScreen() {
         style={styles.keyboard}
       >
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.masthead}>
+          <ImageBackground
+            resizeMode="cover"
+            source={require('../assets/sign-in-marble.png')}
+            style={styles.masthead}
+          >
             <Text style={styles.brand}>
               DOMINO<Text style={styles.dot}>.</Text>
             </Text>
             <Text style={styles.tagline}>One story, every source, and what came next.</Text>
-          </View>
+          </ImageBackground>
           <View style={styles.form}>
             <Text accessibilityRole="header" style={styles.heading}>
               {signingUp ? 'Create an account' : 'Sign in'}

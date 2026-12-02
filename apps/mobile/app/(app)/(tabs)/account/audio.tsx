@@ -81,6 +81,13 @@ export default function AudioSettingsScreen() {
               {savingName ? 'Saving…' : 'Save name'}
             </Button>
           </View>
+          <View style={styles.section}>
+            <SectionHeading>About the audio</SectionHeading>
+            <Text style={styles.text}>
+              Briefings are AI-generated audio and may contain errors. Check the linked stories for
+              the full reporting.
+            </Text>
+          </View>
         </SettingsPage>
       )}
     </PreferencesPage>

@@ -1,34 +1,56 @@
 import { ApiError } from '@dn/api-client'
-import { type AudioBriefingResult, audioBriefingResultSchema } from '@dn/schemas'
+import { wavDuration } from '@dn/domain'
+import {
+  type AudioBriefingChunk,
+  type AudioBriefingResult,
+  audioBriefingChunkSchema,
+  audioBriefingStreamResultSchema,
+} from '@dn/schemas'
 import { fetch } from 'expo/fetch'
-import { setAudioModeAsync, useAudioPlayer } from 'expo-audio'
+import { type AudioPlaylistStatus, setAudioModeAsync, useAudioPlaylist } from 'expo-audio'
 import * as FileSystem from 'expo-file-system/legacy'
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react'
 import { authClient } from '../lib/auth-client'
 import { apiUrl } from '../lib/config'
 
 type Result = Pick<AudioBriefingResult, 'transcript' | 'stories'>
+type StreamResult = Result & { audio?: string; contentType: string }
 export type BriefingStage = 'selecting' | 'writing' | 'recording'
 type Story = AudioBriefingResult['stories'][number]
 
-// Briefing generation allows 120s for the script, 180s for speech, plus response transfer.
-const BRIEFING_TIMEOUT_MS = 330_000
+// Until the first paragraph arrives: 120s for the script and 180s for its speech, plus transfer.
+const FIRST_AUDIO_TIMEOUT_MS = 330_000
+
+const decode = (base64: string) => {
+  const binary = atob(base64)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+  return bytes
+}
+
+// The end of the last queued paragraph. Android never sets didJustFinish for a playlist,
+// so a stopped player at the end of its last track counts too.
+const atEnd = (status: AudioPlaylistStatus) =>
+  status.currentIndex >= status.trackCount - 1 &&
+  (status.didJustFinish ||
+    (!status.playing && status.duration > 0 && status.currentTime >= status.duration - 0.25))
 
 /**
- * Streams the briefing as NDJSON so the reader sees each stage. React Native's built-in
- * fetch can't read a body incrementally; expo/fetch can.
+ * Streams the briefing as NDJSON so the reader sees each stage and hears each paragraph as soon
+ * as it is recorded. React Native's built-in fetch can't read a body incrementally; expo/fetch can.
  */
 async function streamBriefing(
   method: 'GET' | 'POST',
   signal: AbortSignal,
-  onStage: (stage: BriefingStage) => void,
+  onStage: (stage: BriefingStage, transcript?: string) => void,
   onSelected: (stories: Story[]) => void,
   onFound: () => void,
-): Promise<AudioBriefingResult | null> {
+  onChunk: (chunk: AudioBriefingChunk) => Promise<void>,
+): Promise<StreamResult | null> {
   const cookie = await authClient.getCookie()
   let response: Awaited<ReturnType<typeof fetch>>
   try {
-    response = await fetch(`${apiUrl}/api/v1/briefing/audio-prototype`, {
+    response = await fetch(`${apiUrl}/api/v1/briefing/audio-prototype?chunks=1`, {
       method,
       headers: {
         accept: 'application/x-ndjson',
@@ -55,7 +77,7 @@ async function streamBriefing(
   if (!response.body) throw new Error('Could not read the briefing response.')
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
   let buffer = ''
-  let result: AudioBriefingResult | undefined
+  let result: StreamResult | undefined
   while (true) {
     const chunk = await reader.read()
     if (chunk.done) break
@@ -66,8 +88,9 @@ async function streamBriefing(
       buffer = buffer.slice(newline + 1)
       if (event.type === 'selected') onSelected(event.stories)
       else if (event.type === 'stage' && (event.stage === 'writing' || event.stage === 'recording'))
-        onStage(event.stage)
-      else if (event.type === 'result') result = audioBriefingResultSchema.parse(event)
+        onStage(event.stage, typeof event.transcript === 'string' ? event.transcript : undefined)
+      else if (event.type === 'audio') await onChunk(audioBriefingChunkSchema.parse(event))
+      else if (event.type === 'result') result = audioBriefingStreamResultSchema.parse(event)
       else if (event.type === 'error')
         throw new Error(event.message || 'Could not prepare your briefing.')
       newline = buffer.indexOf('\n')
@@ -79,31 +102,69 @@ async function streamBriefing(
 }
 
 function useBriefingPlayer() {
-  const player = useAudioPlayer(null)
+  // One track per spoken paragraph; the native queue moves to the next one even when locked.
+  const playlist = useAudioPlaylist({ loop: 'none' })
+  const [durations, setDurations] = useState<number[]>([])
   const [result, setResult] = useState<Result | null>(null)
+  // The script, sent before recording starts; `result` repeats it at the end.
+  const [transcript, setTranscript] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const [stage, setStage] = useState<BriefingStage>('selecting')
   const [selected, setSelected] = useState<Story[] | null>(null)
+  // Played everything recorded so far; continue when the next paragraph arrives.
+  const [waiting, setWaiting] = useState(false)
+  const waitingRef = useRef(false)
+  const ended = useRef(false)
+  // No more paragraphs are coming for the briefing in the playlist.
+  const complete = useRef(true)
   const controller = useRef<AbortController | null>(null)
-  const file = useRef<string | null>(null)
+  const files = useRef<string[]>([])
   const mounted = useRef(false)
 
+  function wait(next: boolean) {
+    waitingRef.current = next
+    if (mounted.current) setWaiting(next)
+  }
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: wait only touches a ref and state
   useEffect(() => {
     mounted.current = true
+    const subscription = playlist.addListener('playlistStatusUpdate', (status) => {
+      const end = atEnd(status)
+      if (end && !ended.current && !complete.current) wait(true)
+      ended.current = end
+    })
     return () => {
       mounted.current = false
+      subscription.remove()
       controller.current?.abort()
-      if (file.current)
-        void FileSystem.deleteAsync(file.current, { idempotent: true }).catch(console.warn)
+      for (const file of files.current)
+        void FileSystem.deleteAsync(file, { idempotent: true }).catch(console.warn)
     }
-  }, [])
+  }, [playlist])
 
   // Leaving or closing the app only detaches: the server keeps preparing it for the next open.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs once on mount
   useEffect(() => {
     void run('GET')
   }, [])
+
+  function clearAudio() {
+    playlist.pause()
+    playlist.clearLockScreenControls()
+    playlist.clear()
+    for (const file of files.current)
+      void FileSystem.deleteAsync(file, { idempotent: true }).catch(console.warn)
+    files.current = []
+    ended.current = false
+    wait(false)
+    if (mounted.current) {
+      setDurations([])
+      setResult(null)
+      setTranscript('')
+    }
+  }
 
   // POST starts a briefing (or joins the one in progress); GET resumes one if there is any.
   async function run(method: 'GET' | 'POST') {
@@ -114,42 +175,73 @@ function useBriefingPlayer() {
     setError('')
     setStage('selecting')
     setSelected(null)
-    let path: string | null = null
     let timedOut = false
+    let script = ''
     const timer = setTimeout(() => {
       timedOut = true
       cancel()
-    }, BRIEFING_TIMEOUT_MS)
+    }, FIRST_AUDIO_TIMEOUT_MS)
+
+    async function addChunk({ index, audio }: Pick<AudioBriefingChunk, 'index' | 'audio'>) {
+      clearTimeout(timer)
+      // The first paragraph of this run replaces the previous briefing.
+      if (index === 0) {
+        clearAudio()
+        complete.current = false
+        // Shown with this briefing's first paragraph, not over the previous briefing.
+        if (mounted.current) setTranscript(script)
+      }
+      // Paragraphs arrive in order; ignore anything out of step.
+      if (index !== files.current.length) return
+      if (!FileSystem.cacheDirectory) throw new Error('Audio storage is unavailable.')
+      const path = `${FileSystem.cacheDirectory}briefing-${Date.now()}-${index}.wav`
+      await FileSystem.writeAsStringAsync(path, audio, {
+        encoding: FileSystem.EncodingType.Base64,
+      })
+      if (abort.signal.aborted) {
+        void FileSystem.deleteAsync(path, { idempotent: true }).catch(console.warn)
+        return
+      }
+      files.current.push(path)
+      playlist.add({ uri: path })
+      const duration = wavDuration(decode(audio))
+      if (mounted.current) setDurations((current) => [...current, duration])
+      if (waitingRef.current) {
+        wait(false)
+        playlist.skipTo(index)
+        playlist.play()
+      } else if (index === 0 && method === 'POST') {
+        // A briefing the reader just asked for starts by itself; one found on app open waits for Play.
+        void play()
+      }
+    }
+
     try {
       const briefing = await streamBriefing(
         method,
         abort.signal,
-        (next) => mounted.current && setStage(next),
+        (next, text) => {
+          if (text) script = text
+          if (mounted.current) setStage(next)
+        },
         (stories) => mounted.current && setSelected(stories),
         () => mounted.current && setPending(true),
+        addChunk,
       )
       if (!briefing) return
-      if (!FileSystem.cacheDirectory) throw new Error('Audio storage is unavailable.')
-      path = `${FileSystem.cacheDirectory}briefing-${Date.now()}.wav`
-      await FileSystem.writeAsStringAsync(path, briefing.audio, {
-        encoding: FileSystem.EncodingType.Base64,
-      })
-      if (abort.signal.aborted) return
-      player.pause()
-      player.clearLockScreenControls()
-      player.replace(path)
-      const previous = file.current
-      file.current = path
-      path = null
-      if (previous) void FileSystem.deleteAsync(previous, { idempotent: true }).catch(console.warn)
-      setResult({ transcript: briefing.transcript, stories: briefing.stories })
+      // A server without chunk support sends the whole briefing in the result.
+      if (briefing.audio && !files.current.length)
+        await addChunk({ index: 0, audio: briefing.audio })
+      if (!files.current.length) throw new Error('The briefing has no audio. Please try again.')
+      if (mounted.current) setResult({ transcript: briefing.transcript, stories: briefing.stories })
     } catch (err) {
       if (timedOut && mounted.current)
         setError('Preparing your briefing took too long. Please try again.')
-      else if (!abort.signal.aborted) setError(preparationError(err))
+      else if (!abort.signal.aborted && mounted.current) setError(preparationError(err))
     } finally {
       clearTimeout(timer)
-      if (path) void FileSystem.deleteAsync(path, { idempotent: true }).catch(console.warn)
+      complete.current = true
+      wait(false)
       controller.current = null
       if (mounted.current) setPending(false)
     }
@@ -157,6 +249,7 @@ function useBriefingPlayer() {
 
   function cancel() {
     controller.current?.abort()
+    clearAudio()
     void (async () => {
       const cookie = await authClient.getCookie()
       await fetch(`${apiUrl}/api/v1/briefing/audio-prototype/cancel`, {
@@ -168,6 +261,8 @@ function useBriefingPlayer() {
   }
 
   async function play() {
+    // Played everything so far: carry on when the next paragraph arrives.
+    if (ended.current && !complete.current) return wait(true)
     try {
       setError('')
       await setAudioModeAsync({
@@ -176,21 +271,59 @@ function useBriefingPlayer() {
         interruptionMode: 'doNotMix',
       })
       if (!mounted.current) return
-      if (player.currentStatus.didJustFinish) await player.seekTo(0)
-      if (!mounted.current) return
-      player.setActiveForLockScreen(
+      // At the very end, play from the start again.
+      if (ended.current) playlist.skipTo(0)
+      playlist.setActiveForLockScreen(
         true,
         { title: 'Your audio briefing', artist: 'Domino Wire' },
         { showSeekBackward: true, showSeekForward: true },
       )
-      player.play()
+      playlist.play()
     } catch (err) {
       if (mounted.current)
         setError(err instanceof Error ? err.message : 'Could not play your briefing. Try again.')
     }
   }
+
+  function pause() {
+    wait(false)
+    playlist.pause()
+  }
+
+  // Seeks within the whole briefing, crossing paragraphs when needed.
+  function seek(target: number) {
+    let start = 0
+    let index = 0
+    while (index + 1 < durations.length && start + (durations[index] ?? 0) <= target) {
+      start += durations[index] ?? 0
+      index++
+    }
+    const offset = Math.max(0, Math.min(target - start, durations[index] ?? 0))
+    if (index !== playlist.currentIndex || ended.current) playlist.skipTo(index)
+    void playlist.seekTo(offset)
+    if (waitingRef.current) {
+      wait(false)
+      playlist.play()
+    }
+  }
+
   const generate = () => run('POST')
-  return { player, result, pending, error, stage, selected, generate, cancel, play }
+  return {
+    playlist,
+    durations,
+    waiting,
+    result,
+    transcript,
+    pending,
+    error,
+    stage,
+    selected,
+    generate,
+    cancel,
+    play,
+    pause,
+    seek,
+  }
 }
 
 // API errors carry a message for the reader; a failed connection only carries the platform's.

@@ -71,7 +71,7 @@ export default function ForYouScreen() {
                     onPress={() => router.push('/briefing')}
                     style={({ pressed }) => [styles.briefingLink, pressed && styles.pressed]}
                   >
-                    <Text style={styles.briefingLinkText}>Read your briefing</Text>
+                    <Text style={styles.briefingLinkText}>View briefing stories</Text>
                     <Feather color={t.color.accentText} name="chevron-right" size={18} />
                   </Pressable>
                   {!first?.personalised ? (

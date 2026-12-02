@@ -560,7 +560,8 @@ const routes: Route[] = [
         console.error('[audio-prototype] script generation failed', error)
         throw new HttpError('unavailable', 'Could not write your briefing. Please try again.')
       }
-      emit({ type: 'stage', stage: 'recording' })
+      // The script is done before recording starts, so the player can show it while it records.
+      emit({ type: 'stage', stage: 'recording', transcript })
       // One speech request per paragraph, so playback can start after the first one.
       const recorded: Buffer[] = []
       let contentType = 'audio/wav'

@@ -830,6 +830,8 @@ export const audioBriefingChunkSchema = z.object({
   contentType: z.string(),
 })
 export type AudioBriefingChunk = z.infer<typeof audioBriefingChunkSchema>
+// The final stream event: no `audio` with `?chunks=1`, unless the server predates chunks.
+export const audioBriefingStreamResultSchema = z.partial(audioBriefingResultSchema, { audio: true })
 
 export const userPreferencesSchema = z.object({
   // For You picks. Empty = no preference. They rank Stories up, never hide others.
