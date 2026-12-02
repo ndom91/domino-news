@@ -120,6 +120,7 @@ function SearchResult({ hit, now }: { hit: SearchHit; now: string }) {
       <EditorialRow
         aside={shortRelative(hit.lastUpdatedAt, new Date(now))}
         hint="Opens this story"
+        ink={deskColors(hit.desk).ink}
         kicker={hit.desk ? DESK_LABELS[hit.desk] : 'Story'}
         meta={`${plural(hit.sourceCount, 'report')}${publishers ? ` · ${publishers}` : ''}`}
         onPress={() => router.push(`/stories/${hit.slug}`)}

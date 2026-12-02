@@ -9,11 +9,12 @@ import { deskColors } from './ui'
 export const tidy = (text: string) => stripCitations(text).replace(/\s+([.,;:])/g, '$1')
 
 /**
- * The editorial list row: colour swatch kicker, condensed headline, summary and a meta line,
+ * The editorial list row: colour swatch kicker (or, with `ink`, a full desk-colour bar), condensed headline, summary and a meta line,
  * closed by a 1pt divider. Stories, narratives and timeline entries all use it.
  */
 export function EditorialRow({
   swatch,
+  ink,
   kicker,
   aside,
   title,
@@ -25,6 +26,8 @@ export function EditorialRow({
   style,
 }: {
   swatch: string
+  /** Text colour on `swatch`. When set, the kicker becomes a filled bar, as on story cards. */
+  ink?: string
   kicker: string
   aside?: string
   title: string
@@ -45,13 +48,22 @@ export function EditorialRow({
         onPress={onPress}
         style={({ pressed }) => [styles.body, pressed && styles.pressed]}
       >
-        <View style={styles.kicker}>
-          <View aria-hidden style={[styles.swatch, { backgroundColor: swatch }]} />
-          <Text numberOfLines={1} style={styles.kickerText}>
-            {kicker}
-          </Text>
-          {aside ? <Text style={styles.aside}>{aside}</Text> : null}
-        </View>
+        {ink ? (
+          <View style={[styles.kicker, styles.bar, { backgroundColor: swatch }]}>
+            <Text numberOfLines={1} style={[styles.kickerText, { color: ink }]}>
+              {kicker}
+            </Text>
+            {aside ? <Text style={[styles.aside, { color: ink }]}>{aside}</Text> : null}
+          </View>
+        ) : (
+          <View style={styles.kicker}>
+            <View aria-hidden style={[styles.swatch, { backgroundColor: swatch }]} />
+            <Text numberOfLines={1} style={styles.kickerText}>
+              {kicker}
+            </Text>
+            {aside ? <Text style={styles.aside}>{aside}</Text> : null}
+          </View>
+        )}
         <Text style={styles.title}>{title}</Text>
         {summary ? (
           <Text numberOfLines={3} style={styles.summary}>
@@ -86,6 +98,7 @@ export function StoryRow({
 }) {
   const styles = createStyles(useTokens())
   const router = useRouter()
+  const { fill, ink } = deskColors(story.desk)
   const publishers = story.publishers
     .slice(0, 3)
     .map((publisher) => publisher.name)
@@ -95,6 +108,7 @@ export function StoryRow({
       aside={shortRelative(story.lastUpdatedAt, new Date(now))}
       footer={footer}
       hint="Opens this story"
+      ink={ink}
       kicker={story.desk ? DESK_LABELS[story.desk] : 'Story'}
       meta={
         <>
@@ -105,7 +119,7 @@ export function StoryRow({
       onPress={() => router.push(`/stories/${story.slug}`)}
       style={style}
       summary={story.summary}
-      swatch={deskColors(story.desk).fill}
+      swatch={fill}
       title={story.title}
     />
   )
@@ -124,6 +138,7 @@ const createStyles = (t: Tokens) =>
     pressed: { opacity: 0.8 },
     kicker: { flexDirection: 'row', alignItems: 'center', gap: t.space[2] },
     swatch: { width: 10, height: 10 },
+    bar: { minHeight: 28, paddingHorizontal: t.space[3] },
     kickerText: {
       color: t.color.text,
       flex: 1,
