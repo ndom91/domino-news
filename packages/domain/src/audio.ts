@@ -4,6 +4,55 @@ export function audioClock(seconds: number): string {
   return `${Math.floor(value / 60)}:${String(value % 60).padStart(2, '0')}`
 }
 
+const ORDINALS = [
+  'first',
+  'second',
+  'third',
+  'fourth',
+  'fifth',
+  'sixth',
+  'seventh',
+  'eighth',
+  'ninth',
+  'tenth',
+  'eleventh',
+  'twelfth',
+  'thirteenth',
+  'fourteenth',
+  'fifteenth',
+  'sixteenth',
+  'seventeenth',
+  'eighteenth',
+  'nineteenth',
+  'twentieth',
+  'twenty-first',
+  'twenty-second',
+  'twenty-third',
+  'twenty-fourth',
+  'twenty-fifth',
+  'twenty-sixth',
+  'twenty-seventh',
+  'twenty-eighth',
+  'twenty-ninth',
+  'thirtieth',
+  'thirty-first',
+]
+
+/**
+ * Today's date as it should be spoken, e.g. "December second". Speech models read "December 2"
+ * as "December two", so the day is written out. Throws a RangeError for an unknown time zone.
+ */
+export function spokenDate(date: Date, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat('en', {
+    timeZone,
+    month: 'long',
+    day: 'numeric',
+  }).formatToParts(date)
+  const month = parts.find((part) => part.type === 'month')?.value
+  const day = Number(parts.find((part) => part.type === 'day')?.value)
+  return `${month} ${ORDINALS[day - 1]}`
+}
+
 const PLAYBACK_RATES = [1, 1.25, 1.5, 2, 0.75]
 
 /** The next playback speed in the cycle 1×, 1.25×, 1.5×, 2×, 0.75×, then back to 1×. */

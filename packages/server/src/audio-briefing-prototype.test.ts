@@ -20,7 +20,7 @@ describe('audio briefing styles', () => {
       })
       const result = await generation.writeAudioBriefing({
         stories: [{ title: 'News', summary: 'Report [1]' }],
-        greeting: { name: 'Nico', date: 'October 27' },
+        greeting: { name: 'Nico', date: 'October twenty-seventh' },
         style,
         signal: new AbortController().signal,
       })
@@ -53,7 +53,7 @@ describe('audio briefing styles', () => {
     await expect(
       generation.writeAudioBriefing({
         stories: [],
-        greeting: { name: '', date: 'October 27' },
+        greeting: { name: '', date: 'October twenty-seventh' },
         style: 'professional',
         signal: new AbortController().signal,
       }),

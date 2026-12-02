@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { concatWav, speechParagraphs, wavDuration } from './audio.ts'
+import { concatWav, speechParagraphs, spokenDate, wavDuration } from './audio.ts'
 
 // 8 kHz, mono, 16-bit PCM: 16,000 bytes per second.
 function wav(samples: number[], sampleRate = 8000) {
@@ -50,5 +50,18 @@ describe('speechParagraphs', () => {
 
   it('keeps a short script whole', () => {
     expect(speechParagraphs('Hello.\n\n\nBye.')).toEqual(['Hello.\n\nBye.'])
+  })
+})
+
+describe('spokenDate', () => {
+  it('writes the day as an ordinal word in the listener’s time zone', () => {
+    const date = new Date('2026-12-02T03:00:00Z')
+    expect(spokenDate(date, 'UTC')).toBe('December second')
+    expect(spokenDate(date, 'America/Los_Angeles')).toBe('December first')
+    expect(spokenDate(new Date('2026-10-27T12:00:00Z'), 'UTC')).toBe('October twenty-seventh')
+  })
+
+  it('rejects an unknown time zone', () => {
+    expect(() => spokenDate(new Date(), 'Not/AZone')).toThrow(RangeError)
   })
 })

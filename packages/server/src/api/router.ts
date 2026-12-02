@@ -1,5 +1,12 @@
 import { schema } from '@dn/db'
-import { concatWav, countryFromHeader, formatDate, plural, speechParagraphs } from '@dn/domain'
+import {
+  concatWav,
+  countryFromHeader,
+  formatDate,
+  plural,
+  speechParagraphs,
+  spokenDate,
+} from '@dn/domain'
 import {
   type ApiErrorBody,
   type ApiErrorCode,
@@ -526,11 +533,7 @@ const routes: Route[] = [
     )
     let date: string
     try {
-      date = new Intl.DateTimeFormat('en', {
-        timeZone: timeZone || 'UTC',
-        month: 'long',
-        day: 'numeric',
-      }).format(new Date())
+      date = spokenDate(new Date(), timeZone || 'UTC')
     } catch {
       throw new HttpError('bad_request', 'Invalid time zone')
     }
