@@ -55,7 +55,8 @@ export function AudioBriefing({ available }: { available: boolean }) {
   const preparation = (
     <View style={styles.preparation}>
       <Text accessibilityLiveRegion="polite" style={styles.subhead}>
-        {STAGE_STATUS[stage]}
+        {/* Playback caught up with the recording and resumes when the next part arrives. */}
+        {waiting ? 'Recording the next part…' : STAGE_STATUS[stage]}
       </Text>
       <Pressable accessibilityRole="button" onPress={cancel} style={styles.inlineAction}>
         <Text style={styles.actionText}>Cancel</Text>
@@ -95,7 +96,7 @@ export function AudioBriefing({ available }: { available: boolean }) {
             <Text style={styles.beta}>Beta</Text>
             <Text style={styles.subhead}>
               {durations.length
-                ? `${plural(stories.length, 'story', 'stories')} from your feed${waiting ? ' · Recording the next part…' : ''}`
+                ? `${plural(stories.length, 'story', 'stories')} from your feed`
                 : available
                   ? 'Your top stories, read aloud.'
                   : 'No recent stories with summaries yet.'}
